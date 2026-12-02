@@ -558,7 +558,17 @@ def main():
           "- Title page: team name, member names, the advisor's first and last name, WInS username.",
           "- Times New Roman 12, double-spaced (tables and graphics may be single-spaced), 1-inch margins, page numbers bottom left.",
           "- APA citations for all sources, images, media and generative AI use, plus a separate References page; no links evaluators must open.",
-          "- PDF of 5 MB or less, through SurveyMonkey Apply, by Fri 4 Dec, 5:00 pm ET.", ""]
+          "- PDF of 5 MB or less, through SurveyMonkey Apply, by Fri 4 Dec, 5:00 pm ET.",
+          "- Page budget (rendered template, 2 Dec): Table 1 takes about 1.3 pages and the seven figures about 3.5, so the exhibits use about "
+          "4.8 of the 11 pages after the title page; that leaves about 6 double-spaced pages (roughly 1,650 words) for the team's text. "
+          "Cut figures before cutting required content (Figure 2 risk shares and the frontier are the most optional).",
+          "- The template PDF is about 0.8 MB, well under the 5 MB limit.", "",
+          "# Pat's decisions still open (student judgments; the menus above give each option's numbers)", "",
+          "- 'High degree of certainty': which history counts (with the Depression 95.32% funded, without it 100.00%) and the share of paths required.",
+          "- The confidence level and form of the 2031 range (3.3: 50%, 80% or 90% two-sided, or a one-sided minimum).",
+          "- The hold-back kept from the 2033 leftover (0%, 10% or 20% shown).",
+          "- Whether to name 2028 additions from the 12 finalists (waiting on Wharton's reply to the advisor's email).",
+          "- Which stock to walk through in depth (Wolters Kluwer prepared; Euronet the alternative).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     print(f"wrote {OUT / 'fact_pack.md'} and {len(figs)} figures")
 
