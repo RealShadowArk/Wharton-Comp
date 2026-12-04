@@ -41,12 +41,27 @@ Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all
 
 More than the whole $150,000 would go to stocks in 8.0% of paths. Median plan value at the start of 2028: $472,411, so the 2% worst-year loss budget is $9,448 at the plan's scale (1.57 x the $6,000 used for WInS). Equal positions in the 8 new names = $13,366 each on a median path ($21,385 with 5); loss-budget maximums at that scale: LULU $11,342, CI $13,773, ACGL $22,496, TMUS $30,186, LDOS $41,992, O $81,450. Deckers is already held at its maximum ($8,473 held, $8,471 allowed in WInS), so it takes no new money.
 
+## The plan for the stock part of the 2028 contribution (Pat, 4 Dec): the 5 names that pass both rules and the management grade
+
+Sizes on a median path: equal positions, each held at or below its 2% loss-budget maximum (money above a maximum is shared among the others).
+
+| Company | Size | Loss-budget maximum | Share of the plan's value |
+|---|---|---|---|
+| ACGL | $22,496 | $22,496 | 4.8% |
+| CI | $13,773 | $13,773 | 2.9% |
+| LDOS | $23,552 | $41,992 | 5.0% |
+| TMUS | $23,552 | $30,186 | 5.0% |
+| VICI | $23,552 | none (no large losing year) | 5.0% |
+
+With these sizes instead of equal weights: beta 0.80, own volatility 7.9%; all payments funded 99.77%; 2033 leftover at least $40,117 (95%) or $60,415 (90%), median $186,964. The equal-weight row in the results table is the reported figure; this is the check that sizing does not change it.
+
 ## Sensitivity: the guidance grades (not the plan; the grades are the team's)
+
+Comcast would also pass the grade with a guidance grade of 4, but it does not pass the alpha rule, so it would not be bought either way.
 
 | Set of new names for the 2028 stock money | Beta | All payments funded | At least (95%) | At least (90%) | Median |
 |---|---|---|---|---|---|
-| Plus Comcast (it passes only if its guidance grade became 4) | 0.83 | 99.72% | $37,982 | $58,273 | $187,221 |
-| Plus Comcast and Everest (each passes only with a guidance grade of 4) | 0.82 | 99.76% | $39,270 | $59,544 | $187,678 |
+| Plus Everest: the 6 that would pass both rules and the grade if Everest's guidance grade became 4 | 0.78 | 99.81% | $42,125 | $62,191 | $187,216 |
 
 ## Reading the runs
 

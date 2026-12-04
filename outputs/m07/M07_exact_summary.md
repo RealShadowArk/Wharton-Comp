@@ -19,4 +19,15 @@ M07's 10,000-path sample for comparison: 1940-2025 100.00%, $27,772, $48,498, $1
 
 A $50,000 minimum (Pat, 4 Dec): seen from today, 89.41% of the paths leave $50,000 or more (the 95% minimum is $27,571). Seen from 2031, $50,000 is the 95% minimum once the balance is at least $501,720, which 72.09% of the paths reach.
 
+## What a hold-back covers if 2033 yields are below 5.24% (1940-2025; method in `holdback_cover`)
+
+On a median path $201,276 of the $401,623 reserve is already in Treasuries when 2033 starts and $200,347 is bought in January 2033.
+
+| Yield in January 2033 | Extra cost of the part bought then | Median extra cost | If the whole reserve were bought then | Covered by a 5% hold-back | Covered by a 10% hold-back | Covered by a 20% hold-back | Reserve itself short |
+|---|---|---|---|---|---|---|---|
+| 4.50% | +2.94% | $5,894 | $11,816 | 92.2% of paths | 98.9% of paths | 98.9% of paths | 0.00% of paths |
+| 4.00% | +5.02% | $10,048 | $20,143 | 59.3% of paths | 95.5% of paths | 98.9% of paths | 0.00% of paths |
+| 3.50% | +7.16% | $14,347 | $28,761 | 8.0% of paths | 80.9% of paths | 97.8% of paths | 0.00% of paths |
+| 3.00% | +9.38% | $18,797 | $37,682 | 0.6% of paths | 62.9% of paths | 95.5% of paths | 0.00% of paths |
+
 The sampled 95% minimums in M07_summary.md ($16,028, $42,354, $82,809) sat one step too low: with 86 outcomes the four worst are 4.65% of the paths, so the fifth worst is the 95% minimum.

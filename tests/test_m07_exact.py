@@ -49,3 +49,26 @@ def test_minimum_from_2031_scales_with_the_cushion():
     assert b == pytest.approx(2 * a, rel=1e-9)
     need = mx.balance_for_minimum(1940, 50_000, 0.95)
     assert mx.at_least(mx.from_2031(1940, need)["left"], 0.95) >= 50_000 > mx.at_least(mx.from_2031(1940, need - 5)["left"], 0.95)
+
+
+def test_holdback_cover_is_consistent():
+    hc = mx.holdback_cover()
+    assert hc["bonds_p50"] + hc["buy_p50"] == pytest.approx(hc["reserve"])
+    assert hc["reserve"] == pytest.approx(401623.40, abs=0.01)
+    ys = sorted(hc["yields"], reverse=True)                      # from the highest yield down
+    for y in ys:
+        c = hc["yields"][y]["cover"]
+        assert c[0.05] <= c[0.10] <= c[0.20]                     # a larger hold-back never covers fewer paths
+        assert hc["yields"][y]["short"] == 0                     # the reserve is completed in every path
+    for a, b in zip(ys, ys[1:]):                                 # a lower yield never covers more paths
+        assert hc["yields"][b]["cover"][0.10] <= hc["yields"][a]["cover"][0.10]
+    assert hc["yields"][0.04]["cover"][0.10] == pytest.approx(0.955, abs=0.001)
+
+
+def test_capped_sizes_share_the_money_above_a_maximum():
+    pytest.importorskip("numpy")
+    from m07.holdings import capped_sizes
+    assert capped_sizes(100, {"a": None, "b": None}) == {"a": 50, "b": 50}
+    s = capped_sizes(100, {"a": 10, "b": 40, "c": None})         # a is capped, then b, c takes the rest
+    assert s == {"a": 10, "b": 40, "c": 50}
+    assert sum(capped_sizes(90, {"a": 10, "b": None, "c": None}).values()) == 90

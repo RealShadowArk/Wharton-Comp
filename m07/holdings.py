@@ -48,6 +48,8 @@ GRADED = [t for t in FINALISTS if GRADES[t] >= PASS]
 # Deckers is already held at its 2% loss-budget maximum, so the new 2028 stock money goes to the other graded names
 NEW = [t for t in GRADED if t != "DECK"]
 NEW_BOTH = [t for t in NEW if t in BOTH]
+WORST = {"LULU": 0.833, "CI": 0.686, "ACGL": 0.420, "TMUS": 0.313, "LDOS": 0.225, "O": 0.116}  # worst calendar-year loss (docs/finalists_2026-11-19.md)
+SIZED = {}
 
 
 def table1():
@@ -59,8 +61,24 @@ def table1():
     return amt
 
 
-def sleeves(finalists=None):
-    """Monthly returns of sleeves A, F (finalists) and B, the market (SPY), and the 2027 risky share."""
+def capped_sizes(total, caps):
+    """Equal positions, each held at or below its cap (None = no cap); money above a cap is shared among the others."""
+    size, free, left = {}, list(caps), total
+    while free:
+        each = left / len(free)
+        over = [t for t in free if caps[t] is not None and caps[t] < each]
+        if not over:
+            size.update({t: each for t in free})
+            break
+        for t in over:
+            size[t] = caps[t]
+            left -= caps[t]
+            free.remove(t)
+    return size
+
+
+def sleeves(finalists=None, weights=None):
+    """Monthly returns of sleeves A, F (finalists; equal weights unless given) and B, the market (SPY), and the 2027 risky share."""
     finalists = finalists or FINALISTS
     R = fr.returns("2021-10")  # 60 months, columns fr.ASSETS
     months = sorted(m for m in fr.series("SPY") if m >= "2021-10")
@@ -74,8 +92,8 @@ def sleeves(finalists=None):
     px = {t: fr.series(t) for t in finalists}
     F = []
     for a, b in zip(months, months[1:]):
-        live = [px[t][b] / px[t][a] - 1 for t in finalists if a in px[t] and b in px[t]]
-        F.append(sum(live) / len(live))
+        live = [(px[t][b] / px[t][a] - 1, weights[t] if weights else 1.0) for t in finalists if a in px[t] and b in px[t]]
+        F.append(sum(r * w for r, w in live) / sum(w for _, w in live))
     F = np.array(F)
     B = (1 - FIN_SHARE) * A + FIN_SHARE * F
     return dict(A=A, F=F, B=B), mkt, risky27
@@ -155,9 +173,13 @@ def main():
     ]
     res = [(name, stats([run(m, z, s27, s28, r27) for m, z in zip(market_paths, shocks)])) for name, s27, s28, r27 in runs]
     sp = split_2028(market_paths, shocks, A, risky27)
+    # Pat 4 Dec: the stock part of the 2028 contribution goes to the 5 names that pass both rules and the management grade.
+    budget = 0.02 * sp["wealth"]
+    sizes = capped_sizes(sp["stock"][50], {t: (budget / WORST[t] if t in WORST else None) for t in NEW_BOTH})
+    f = fit(sleeves(NEW_BOTH, sizes)[0]["B"], mkt)
+    sized = (f, stats([run(m, z, A, (f["beta"], f["sigma"]), risky27) for m, z in zip(market_paths, shocks)]))
     sens = []  # Pat 4 Dec: the company guidance that exists was looked up; these two pass only if their guidance grade became 4
-    for lab, names in (("Plus Comcast (it passes only if its guidance grade became 4)", NEW + ["CMCSA"]),
-                       ("Plus Comcast and Everest (each passes only with a guidance grade of 4)", NEW + ["CMCSA", "EG"])):
+    for lab, names in (("Plus Everest: the 6 that would pass both rules and the grade if Everest's guidance grade became 4", NEW_BOTH + ["EG"]),):
         f = fit(sleeves(names)[0]["B"], mkt)
         sens.append((lab, f, stats([run(m, z, A, (f["beta"], f["sigma"]), risky27) for m, z in zip(market_paths, shocks)])))
 
@@ -184,7 +206,6 @@ def main():
     for name, s in res:
         q = s["q"]
         L.append(f"| {name} | {s['funded']:.2%} | {s['below']:.2%} | {money(q[5])} | {money(q[10])} | {money(q[50])} | {money(q[90])} | {money(s['worst5'])} |")
-    budget = 0.02 * sp["wealth"]
     L += ["", "Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all ten $50,000 payments, the first included); no hold-back.",
           "", "## The $150,000 at the start of 2028 under stocks = 2 x cushion (sleeve A, Table 1 mix held through 2027)", "",
           "| Path | New money to stocks | To the Treasury ladder |", "|---|---|---|"]
@@ -192,9 +213,17 @@ def main():
     L += ["", f"More than the whole $150,000 would go to stocks in {sp['over']:.1%} of paths. Median plan value at the start of 2028: {money(sp['wealth'])}, so the 2% "
           f"worst-year loss budget is {money(budget)} at the plan's scale ({budget / 6000:.2f} x the $6,000 used for WInS). Equal positions in the {len(NEW)} new names "
           f"= {money(sp['stock'][50] / len(NEW))} each on a median path ({money(sp['stock'][50] / len(NEW_BOTH))} with {len(NEW_BOTH)}); loss-budget maximums at that scale: "
-          + ", ".join(f"{t} {money(budget / l)}" for t, l in (("LULU", 0.833), ("CI", 0.686), ("ACGL", 0.420), ("TMUS", 0.313), ("LDOS", 0.225), ("O", 0.116)))
+          + ", ".join(f"{t} {money(budget / l)}" for t, l in WORST.items())
           + ". Deckers is already held at its maximum ($8,473 held, $8,471 allowed in WInS), so it takes no new money.",
+          "", f"## The plan for the stock part of the 2028 contribution (Pat, 4 Dec): the {len(NEW_BOTH)} names that pass both rules and the management grade", "",
+          "Sizes on a median path: equal positions, each held at or below its 2% loss-budget maximum (money above a maximum is shared among the others).", "",
+          "| Company | Size | Loss-budget maximum | Share of the plan's value |", "|---|---|---|---|"]
+    L += [f"| {t} | {money(sizes[t])} | {money(budget / WORST[t]) if t in WORST else 'none (no large losing year)'} | {sizes[t] / sp['wealth']:.1%} |" for t in NEW_BOTH]
+    L += ["", f"With these sizes instead of equal weights: beta {sized[0]['beta']:.2f}, own volatility {sized[0]['sigma']:.1%}; all payments funded "
+          f"{sized[1]['funded']:.2%}; 2033 leftover at least {money(sized[1]['q'][5])} (95%) or {money(sized[1]['q'][10])} (90%), median {money(sized[1]['q'][50])}. "
+          "The equal-weight row in the results table is the reported figure; this is the check that sizing does not change it.",
           "", "## Sensitivity: the guidance grades (not the plan; the grades are the team's)", "",
+          "Comcast would also pass the grade with a guidance grade of 4, but it does not pass the alpha rule, so it would not be bought either way.", "",
           "| Set of new names for the 2028 stock money | Beta | All payments funded | At least (95%) | At least (90%) | Median |", "|---|---|---|---|---|---|"]
     L += [f"| {lab} | {f['beta']:.2f} | {s['funded']:.2%} | {money(s['q'][5])} | {money(s['q'][10])} | {money(s['q'][50])} |" for lab, f, s in sens]
     L += ["", "## Reading the runs", "",
@@ -208,10 +237,11 @@ def main():
           "that include the 2022 fall and the AI rally."]
     (OUT / "M07_holdings_summary.md").write_text("\n".join(L) + "\n")
     import json
+    SIZED.update(sizes=sizes, beta=sized[0]["beta"], funded=sized[1]["funded"], q5=sized[1]["q"][5], q10=sized[1]["q"][10], q50=sized[1]["q"][50])
     (OUT / "M07_holdings_2028_split.json").write_text(json.dumps(dict(
         stock_p10=sp["stock"][10], stock_p50=sp["stock"][50], stock_p90=sp["stock"][90], wealth_2028_median=sp["wealth"], over_150k=sp["over"],
         budget_2pct=budget, new=NEW, new_both=NEW_BOTH, each_new=sp["stock"][50] / len(NEW), each_both=sp["stock"][50] / len(NEW_BOTH),
-        cap={t: budget / l for t, l in (("LULU", 0.833), ("CI", 0.686), ("ACGL", 0.420), ("TMUS", 0.313), ("LDOS", 0.225), ("O", 0.116))}), indent=1))
+        cap={t: budget / l for t, l in WORST.items()}, sized=SIZED), indent=1))
     print("\n".join(L))
 
 

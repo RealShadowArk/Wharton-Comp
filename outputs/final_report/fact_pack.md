@@ -276,6 +276,17 @@ Wealth at the start of each year (Figure 2; 1940-2025 history):
 
 For scale: a 10% hold-back keeps about $20,028 on a median path, close to the extra $20,143 the reserve would cost at most if 2033 yields were 4.00% instead of 5.24%. The hold-back level is the team's student judgment.
 
+**What each level covers if yields in January 2033 are below the 5.24% the model assumes (`m07.exact.holdback_cover`, TEST).** On a median path $201,276 of the reserve is already in Treasuries when 2033 starts and $200,347 is bought that January. ASSUMPTION: the part bought then costs more in the same proportion as the whole reserve would. A path is 'covered' when the hold-back is at least the extra cost.
+
+| Yield in January 2033 | Extra cost of the part bought then | Median extra cost | Covered by a 5% hold-back | Covered by 10% | Covered by 20% | Reserve itself short |
+|---|---|---|---|---|---|---|
+| 4.50% | +2.94% | $5,894 | 92.2% of paths | 98.9% of paths | 98.9% of paths | 0.00% of paths |
+| 4.00% | +5.02% | $10,048 | 59.3% of paths | 95.5% of paths | 98.9% of paths | 0.00% of paths |
+| 3.50% | +7.16% | $14,347 | 8.0% of paths | 80.9% of paths | 97.8% of paths | 0.00% of paths |
+| 3.00% | +9.38% | $18,797 | 0.6% of paths | 62.9% of paths | 95.5% of paths | 0.00% of paths |
+
+Reading: a 10% hold-back covers a fall in yields to 4.00% in 95.5% of paths (about 19 in 20, the same standard as the 95% minimum); a 20% hold-back covers a fall to 3.00% in 95.5%; a 5% hold-back covers 4.00% in only 59.3%. The paths no hold-back covers are those with a crash in 2032, where the leftover is small. In no path does the extra cost exceed the whole leftover, so the reserve itself is completed even at 3.00%. For reference, the 10-year Treasury yield was 4.94% on 30 Oct 2026 and the ladder's locked-in yield is 5.24%.
+
 ## 3.3 The 2031 range by market case (Figure 4; 1940-2025 history)
 
 Form (Pat, 4 Dec): the amount is decided in 2031, so the report gives a credible range now: a minimum at **95% confidence** (19 in 20 paths give at least this much), the median, and an upper end (the 90th percentile), for weak, typical and strong markets to 2031. The IPS says the same: 'In 2031, Laura Gao gives co-sponsors a range based on good and bad market cases for the 2033 cushion.'
@@ -345,8 +356,9 @@ Pat (4 Dec): the report says the team plans to invest the 2028 contribution in t
 - Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, m = 2) scaled to the $300,000 account. The simulations give the same answer whether the 2027 money is held in that mix or under the year-by-year rule (3.9, rows 1-2), so the report does not need to say how the 2027 money is split.
 - **Not all of the $150,000 can go to stocks under the IPS rule.** Stocks = 2 x cushion puts about $106,924 of it into stocks on a median path ($54,921 after a weak 2027, $146,527 after a strong one) and the rest, about $43,076, into the Treasury ladder. Write 'the stock part of the 2028 contribution'.
 - The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the contribution rules require.
-- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum, so the new stock money goes to the other 8 (ACGL, CI, LDOS, TMUS, VICI, EXE, LULU, O); 5 of them also pass the alpha rule (ACGL, CI, LDOS, TMUS, VICI).
-- Sizes: equal positions would be about $13,366 each in 8 names on a median path. The 2% worst-year loss budget at the plan's 2028 scale is $9,448 (the maximums in the finalists list use $6,000, the WInS scale: multiply by 1.57), which caps LULU at $11,342, CI at $13,773, ACGL at $22,496. If Wharton answered the advisor's questions on extra investments and position sizes, follow that answer.
+- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum. **Pat (4 Dec): the stock part of the 2028 contribution goes to the 5 names that pass every check** (our beta rule, the winner's alpha rule, the value tests and the management grade): ACGL, CI, LDOS, TMUS, VICI. Not bought: EXE, LULU, O (pass the grade but not the alpha rule); EG (passes both rules, fails the grade); CMCSA and FISV (fail the grade).
+- Sizes on a median path (equal positions, each at or below its 2% worst-year maximum; the budget at the plan's 2028 scale is $9,448, 1.57 x the $6,000 used in WInS): CI $13,773, ACGL $22,496, LDOS $23,552, TMUS $23,552, VICI $23,552. Cigna and Arch are held at their maximums; no position is above 5.0% of the plan's value. Actual sizes are set in 2028 from the balance then.
+- Check: with these sizes instead of equal weights the simulation gives 99.77% funded and at least $40,117 (95%), against the equal-weight row reported in 3.9. If Wharton answered the advisor's questions on extra investments and position sizes, follow that answer.
 
 ## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)
 
@@ -391,14 +403,29 @@ Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all
 
 More than the whole $150,000 would go to stocks in 8.0% of paths. Median plan value at the start of 2028: $472,411, so the 2% worst-year loss budget is $9,448 at the plan's scale (1.57 x the $6,000 used for WInS). Equal positions in the 8 new names = $13,366 each on a median path ($21,385 with 5); loss-budget maximums at that scale: LULU $11,342, CI $13,773, ACGL $22,496, TMUS $30,186, LDOS $41,992, O $81,450. Deckers is already held at its maximum ($8,473 held, $8,471 allowed in WInS), so it takes no new money.
 
+## The plan for the stock part of the 2028 contribution (Pat, 4 Dec): the 5 names that pass both rules and the management grade
+
+Sizes on a median path: equal positions, each held at or below its 2% loss-budget maximum (money above a maximum is shared among the others).
+
+| Company | Size | Loss-budget maximum | Share of the plan's value |
+|---|---|---|---|
+| ACGL | $22,496 | $22,496 | 4.8% |
+| CI | $13,773 | $13,773 | 2.9% |
+| LDOS | $23,552 | $41,992 | 5.0% |
+| TMUS | $23,552 | $30,186 | 5.0% |
+| VICI | $23,552 | none (no large losing year) | 5.0% |
+
+With these sizes instead of equal weights: beta 0.80, own volatility 7.9%; all payments funded 99.77%; 2033 leftover at least $40,117 (95%) or $60,415 (90%), median $186,964. The equal-weight row in the results table is the reported figure; this is the check that sizing does not change it.
+
 ## Sensitivity: the guidance grades (not the plan; the grades are the team's)
+
+Comcast would also pass the grade with a guidance grade of 4, but it does not pass the alpha rule, so it would not be bought either way.
 
 | Set of new names for the 2028 stock money | Beta | All payments funded | At least (95%) | At least (90%) | Median |
 |---|---|---|---|---|---|
-| Plus Comcast (it passes only if its guidance grade became 4) | 0.83 | 99.72% | $37,982 | $58,273 | $187,221 |
-| Plus Comcast and Everest (each passes only with a guidance grade of 4) | 0.82 | 99.76% | $39,270 | $59,544 | $187,678 |
+| Plus Everest: the 6 that would pass both rules and the grade if Everest's guidance grade became 4 | 0.78 | 99.81% | $42,125 | $62,191 | $187,216 |
 
-Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (rows 1-2 for the index, row 3 vs the last row for our holdings); our holdings' own swings cost about 1.3 points of funding against the index; the new names, with lower betas, recover most of it and raise the minimums; adding the alpha rule on top of the management grade moves funding by 0.05 points.
+Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (rows 1-2 for the index, row 3 vs the last row for our holdings); our holdings' own swings cost about 1.3 points of funding against the index; the new names, with lower betas, recover most of it and raise the minimums. **The plan (Pat, 4 Dec) is the row with the 5 names that also pass the alpha rule**; the row with all 8 graded names is the comparison (funding within 0.02 points).
 
 ## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)
 
@@ -424,9 +451,8 @@ Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Co
 - **Arch (graded 5 on analyst beats):** gives yearly ranges, not EPS. For 2025: catastrophe load 7-8% of net earned premium, tax rate 16-18%. Outcome: 2025 tax rate 14.9% (better than guided, helped by a one-off 1.4-point benefit); the 2025 catastrophe load against its range is MISSING. For 2026: the same two ranges, a reinsurance expense ratio of 3.9-4.5% and corporate expenses of $80-90m.
 - **Everest (graded 2):** its 2024-2026 targets (total shareholder return above 17%, group combined ratio 89-91%) were missed: the 2024 combined ratio was 102.3% after the Q4 2024 reserve charge. Management then set 'mid-teens total shareholder return over the cycle' and stopped giving detailed guidance. Outcome since: 13.1% for 2025; 14.2% annualized at Q3 2026, with about $268m of unfavorable reserve development in that quarter.
 - **Comcast (graded 3):** no numeric company-wide guidance; directional statements only: Peacock losses to 'meaningfully improve' in 2026 ($552m in Q4 2025, $432m in Q1 2026); profit pressure until the second half of 2026; buybacks paused from Q3 2026 until the separation planned for mid-2027.
-- **Effect on the pass list (our reading against the team's scale; the graders decide):** Arch passes at any guidance grade. Everest and Comcast each pass only with a guidance grade of 4, and the scale's 5 is 'met or beat its own guidance nearly every quarter', its 1 'repeated misses or large guidance cuts'. The pass list is unchanged unless a grader raises one of them.
-- **Rerun if they were raised (`m07/holdings.py`, TEST):** plus comcast (it passes only if its guidance grade became 4): 99.72% funded, at least $37,982 (95%), median $187,221.
-- **Rerun if they were raised (`m07/holdings.py`, TEST):** plus comcast and everest (each passes only with a guidance grade of 4): 99.76% funded, at least $39,270 (95%), median $187,678.
+- **Effect on the pass list (our reading against the team's scale; the graders decide):** Arch passes at any guidance grade. Everest and Comcast each pass only with a guidance grade of 4, and the scale's 5 is 'met or beat its own guidance nearly every quarter', its 1 'repeated misses or large guidance cuts'. The pass list is unchanged unless a grader raises one of them. Under the 2028 rule (both rules and the grade) only Everest would then be bought: Comcast does not pass the alpha rule.
+- **Rerun if Everest were raised (`m07/holdings.py`, TEST):** 99.81% funded, at least $42,125 (95%), median $187,216, against the plan's row in 3.9.
 - Sources: Arch Q4 2025 call (fool.com transcript, 10 Feb 2026) and Q4 2024 summary (quartr.com); Everest Q3 2024 and Q3 2026 summaries (quartr.com), Q4 2024 release (nasdaq.com), Q3 2026 release (cityam.com); Comcast Q4 2025 call (fool.com transcript, 29 Jan 2026), Q3 2026 release (finviz.com).
 
 # Format checklist (from the instructions)
@@ -442,6 +468,7 @@ Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Co
 # Pat's decisions (student judgments)
 
 - Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the co-sponsor range is given by 2031 market case (weak, typical, strong) with a minimum at 95% confidence, the median and an upper end; the stock part of the 2028 contribution is planned for the graded finalists, in the text, not in Table 1; OTC ADRs are allowed.
-- Still open: the hold-back (0%, 10%, 20% or another level); the 2028 set (the 8 new graded names or the 5 that also pass the alpha rule); whether a grader changes a guidance grade now that the company guidance is found (3.10).
+- Made (4 Dec, later): the stock part of the 2028 contribution goes to the 5 names that pass both rules and the management grade (ACGL, CI, LDOS, TMUS, VICI).
+- Still open: the hold-back (0%, 10%, 20% or another level; 3.2 shows what each covers); whether a grader changes a guidance grade now that the company guidance is found (3.10).
 - Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).
 

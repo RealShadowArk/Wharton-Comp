@@ -616,6 +616,7 @@ def main():
                [(int(r["year"]), money(r["p10"]), money(r["p50"]), money(r["p90"]), money(r["floor"])) for r in fan])
     med = st[(1940, "share_1.00")]["q"][50]
     import m07.exact as mx
+    hc = mx.holdback_cover()
     g0q = st[(1940, "share_1.00")]["q"]
     p50k = mx.share_at_least(exact(1940)["left"], 50_000)
     bal50k = mx.balance_for_minimum(1940, 50_000, 0.95)
@@ -648,6 +649,19 @@ def main():
     L += ["", f"For scale: a 10% hold-back keeps about {money(med * 0.1)} on a median path, close to the extra "
           f"{money(reserve_at(0.04) - reserve_at(RATE))} the reserve would cost at most if 2033 yields were 4.00% instead of 5.24%. "
           "The hold-back level is the team's student judgment.", "",
+          "**What each level covers if yields in January 2033 are below the 5.24% the model assumes (`m07.exact.holdback_cover`, TEST).** "
+          f"On a median path {money(hc['bonds_p50'])} of the reserve is already in Treasuries when 2033 starts and {money(hc['buy_p50'])} is "
+          "bought that January. ASSUMPTION: the part bought then costs more in the same proportion as the whole reserve would. A path is "
+          "'covered' when the hold-back is at least the extra cost.", ""]
+    L += table(["Yield in January 2033", "Extra cost of the part bought then", "Median extra cost", "Covered by a 5% hold-back",
+                "Covered by 10%", "Covered by 20%", "Reserve itself short"],
+               [(pct(y, 2), f"+{pct(v['factor'], 2)}", money(v["extra_p50"]), *(f"{pct(v['cover'][h])} of paths" for h in (0.05, 0.10, 0.20)),
+                 f"{pct(v['short'], 2)} of paths") for y, v in hc["yields"].items()])
+    L += ["", f"Reading: a 10% hold-back covers a fall in yields to 4.00% in {pct(hc['yields'][0.04]['cover'][0.10])} of paths (about 19 in 20, "
+          f"the same standard as the 95% minimum); a 20% hold-back covers a fall to 3.00% in {pct(hc['yields'][0.03]['cover'][0.20])}; a 5% hold-back "
+          f"covers 4.00% in only {pct(hc['yields'][0.04]['cover'][0.05])}. The paths no hold-back covers are those with a crash in 2032, where "
+          "the leftover is small. In no path does the extra cost exceed the whole leftover, so the reserve itself is completed even at 3.00%. "
+          "For reference, the 10-year Treasury yield was 4.94% on 30 Oct 2026 and the ladder's locked-in yield is 5.24%.", "",
           "## 3.3 The 2031 range by market case (Figure 4; 1940-2025 history)", "",
           "Form (Pat, 4 Dec): the amount is decided in 2031, so the report gives a credible range now: a minimum at **95% confidence** "
           "(19 in 20 paths give at least this much), the median, and an upper end (the 90th percentile), for weak, typical and strong "
@@ -710,12 +724,19 @@ def main():
           "- The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, "
           "TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the "
           "contribution rules require.",
-          f"- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum, so the new stock money goes to "
-          f"the other {len(sp['new'])} ({', '.join(sp['new'])}); {len(sp['new_both'])} of them also pass the alpha rule ({', '.join(sp['new_both'])}).",
-          f"- Sizes: equal positions would be about {money(sp['each_new'])} each in {len(sp['new'])} names on a median path. The 2% worst-year loss "
-          f"budget at the plan's 2028 scale is {money(sp['budget_2pct'])} (the maximums in the finalists list use $6,000, the WInS scale: multiply "
-          f"by {sp['budget_2pct'] / 6000:.2f}), which caps " + ", ".join(f"{t} at {money(v)}" for t, v in list(sp["cap"].items())[:3])
-          + ". If Wharton answered the advisor's questions on extra investments and position sizes, follow that answer.", ""]
+          f"- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum. **Pat (4 Dec): the stock part "
+          f"of the 2028 contribution goes to the {len(sp['new_both'])} names that pass every check** (our beta rule, the winner's alpha rule, the "
+          f"value tests and the management grade): {', '.join(sp['new_both'])}. Not bought: "
+          f"{', '.join(t for t in sp['new'] if t not in sp['new_both'])} (pass the grade but not the alpha rule); EG (passes both rules, fails the "
+          "grade); CMCSA and FISV (fail the grade).",
+          f"- Sizes on a median path (equal positions, each at or below its 2% worst-year maximum; the budget at the plan's 2028 scale is "
+          f"{money(sp['budget_2pct'])}, {sp['budget_2pct'] / 6000:.2f} x the $6,000 used in WInS): "
+          + ", ".join(f"{t} {money(v)}" for t, v in sp["sized"]["sizes"].items())
+          + f". Cigna and Arch are held at their maximums; no position is above {max(sp['sized']['sizes'].values()) / sp['wealth_2028_median']:.1%} "
+          "of the plan's value. Actual sizes are set in 2028 from the balance then.",
+          f"- Check: with these sizes instead of equal weights the simulation gives {pct(sp['sized']['funded'], 2)} funded and at least "
+          f"{money(sp['sized']['q5'])} (95%), against the equal-weight row reported in 3.9. If Wharton answered the advisor's questions on "
+          "extra investments and position sizes, follow that answer.", ""]
     hs = (ROOT / "outputs/m07/M07_holdings_summary.md").read_text()
     L += ["## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)", "",
           "The same 7,396 market paths (1940-2025), each with 4 draws of the sleeves' own shocks, with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; "
@@ -726,8 +747,8 @@ def main():
           .replace("## Results", "**Results:**").strip(), "",
           "Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (rows 1-2 for "
           "the index, row 3 vs the last row for our holdings); our holdings' own swings cost about 1.3 points of funding against the "
-          "index; the new names, with lower betas, recover most of it and raise the minimums; adding the alpha rule on top of the "
-          "management grade moves funding by 0.05 points.", ""]
+          "index; the new names, with lower betas, recover most of it and raise the minimums. **The plan (Pat, 4 Dec) is the row with the "
+          "5 names that also pass the alpha rule**; the row with all 8 graded names is the comparison (funding within 0.02 points).", ""]
     gr = {r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")] + [r["evidence"].split("/")[-1].split(" ")[0]]
           for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]}
     L += ["## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)", ""]
@@ -749,9 +770,10 @@ def main():
           "the separation planned for mid-2027.",
           "- **Effect on the pass list (our reading against the team's scale; the graders decide):** Arch passes at any guidance grade. "
           "Everest and Comcast each pass only with a guidance grade of 4, and the scale's 5 is 'met or beat its own guidance nearly every "
-          "quarter', its 1 'repeated misses or large guidance cuts'. The pass list is unchanged unless a grader raises one of them."]
-    L += [f"- **Rerun if they were raised (`m07/holdings.py`, TEST):** {r[0].lower()}: {r[2]} funded, at least {r[3]} (95%), median {r[5]}."
-          for r in ([c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Comcast"))]
+          "quarter', its 1 'repeated misses or large guidance cuts'. The pass list is unchanged unless a grader raises one of them. Under the "
+          "2028 rule (both rules and the grade) only Everest would then be bought: Comcast does not pass the alpha rule."]
+    L += [f"- **Rerun if Everest were raised (`m07/holdings.py`, TEST):** {r[2]} funded, at least {r[3]} (95%), median {r[5]}, against the plan's row in 3.9."
+          for r in ([c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Everest"))]
     L += ["- Sources: Arch Q4 2025 call (fool.com transcript, 10 Feb 2026) and Q4 2024 summary (quartr.com); Everest Q3 2024 and Q3 2026 "
           "summaries (quartr.com), Q4 2024 release (nasdaq.com), Q3 2026 release (cityam.com); Comcast Q4 2025 call (fool.com transcript, "
           "29 Jan 2026), Q3 2026 release (finviz.com).", "",
@@ -769,8 +791,10 @@ def main():
           "- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the co-sponsor range is given by "
           "2031 market case (weak, typical, strong) with a minimum at 95% confidence, the median and an upper end; the stock part of the 2028 "
           "contribution is planned for the graded finalists, in the text, not in Table 1; OTC ADRs are allowed.",
-          "- Still open: the hold-back (0%, 10%, 20% or another level); the 2028 set (the 8 new graded names or the 5 that also pass the "
-          "alpha rule); whether a grader changes a guidance grade now that the company guidance is found (3.10).",
+          "- Made (4 Dec, later): the stock part of the 2028 contribution goes to the 5 names that pass both rules and the management "
+          "grade (ACGL, CI, LDOS, TMUS, VICI).",
+          "- Still open: the hold-back (0%, 10%, 20% or another level; 3.2 shows what each covers); whether a grader changes a guidance "
+          "grade now that the company guidance is found (3.10).",
           "- Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     # every number the report draft uses (tools/build_report_draft.js reads this, so the draft and the fact pack agree)
@@ -791,7 +815,10 @@ def main():
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
                mean_left=exact(1940)["mean"], n_paths=exact(1940)["n"], n_paths_1928=exact(1928)["n"], p50k=p50k, bal50k=bal50k,
                bal50k_share=bal50k_share, bonds_share=bonds,
-               sens=[[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Comcast")],
+               cover=dict(bonds_p50=hc["bonds_p50"], buy_p50=hc["buy_p50"],
+                          yields={f"{y:.4f}": dict(factor=v["factor"], extra_p50=v["extra_p50"], short=v["short"],
+                                                   cover={f"{h:.2f}": c for h, c in v["cover"].items()}) for y, v in hc["yields"].items()}),
+               sens=[[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Everest")],
                stocks=[(t, COUNTRY[STOCK[t][0]], cg[STOCK[t][0]]["grade"], sc[STOCK[t][2]]["alpha"], sc[STOCK[t][2]]["beta"],
                         sc[STOCK[t][2]]["etf"], sc[STOCK[t][2]]["etf_alpha"], sc[STOCK[t][2]]["etf_beta"]) for t in STOCK])
     (OUT / "key_numbers.json").write_text(json.dumps(key, indent=1, default=float))

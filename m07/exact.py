@@ -79,6 +79,35 @@ def quantiles(left, share=1.0):
             95: ms.q(g, 0.95)}
 
 
+def reserve_cost(y):
+    """Cost at the start of 2033 of the ten $50,000 payments (the first paid at once) at yield y."""
+    return sum(50_000 / (1 + y) ** k for k in range(10))
+
+
+def holdback_cover(start=1940, yields=(0.045, 0.04, 0.035, 0.03), holdbacks=(0.05, 0.10, 0.20), case="BASE"):
+    """What a hold-back covers if yields in January 2033 are below the 5.24% the model assumes (TEST).
+
+    Under the floor rule the plan holds bonds = floor - cushion, so part of the reserve is still in stocks at the end of
+    2032 and is bought in January 2033 at that day's yields. ASSUMPTION: the part bought then costs more in the same
+    proportion as the whole reserve would (reserve_cost(y) / reserve_cost(5.24%) - 1). A path is 'covered' when the
+    hold-back (a share of the leftover) is at least that extra cost; 'short' when the extra cost exceeds the whole
+    leftover, so the reserve itself could not be completed."""
+    base = reserve_cost(ms.BOND_YIELD)
+    rows = []
+    for rets in paths(start, case):
+        w, share = ms.run_path(rets)
+        bonds = (w[5] - share[5] * w[5]) * (1 + ms.BOND_YIELD)       # Treasuries held when 2033 starts
+        rows.append((max(0.0, w[6] - base), max(0.0, min(base, w[6]) - bonds)))
+    n = len(rows)
+    out = dict(reserve=base, bonds_p50=base - ms.q([b for _, b in rows], 0.5), buy_p50=ms.q([b for _, b in rows], 0.5), yields={})
+    for y in yields:
+        f = reserve_cost(y) / base - 1
+        out["yields"][y] = dict(factor=f, whole=base * f, extra_p50=ms.q([b * f for _, b in rows], 0.5),
+                                cover={h: sum(1 for l, b in rows if h * l >= b * f) / n for h in holdbacks},
+                                short=sum(1 for l, b in rows if b * f > l) / n)
+    return out
+
+
 def money(x):
     return f"${x:,.0f}"
 
@@ -108,6 +137,14 @@ def main():
     L += ["", f"A $50,000 minimum (Pat, 4 Dec): seen from today, {share_at_least(d['left'], 50_000):.2%} of the paths leave $50,000 or more "
           f"(the 95% minimum is {money(at_least(d['left'], 0.95))}). Seen from 2031, $50,000 is the 95% minimum once the balance is at least "
           f"{money(need)}, which {share_at_least(d['w31'], need):.2%} of the paths reach."]
+    hc = holdback_cover()
+    L += ["", "## What a hold-back covers if 2033 yields are below 5.24% (1940-2025; method in `holdback_cover`)", "",
+          f"On a median path {money(hc['bonds_p50'])} of the {money(hc['reserve'])} reserve is already in Treasuries when 2033 starts and "
+          f"{money(hc['buy_p50'])} is bought in January 2033.", "",
+          "| Yield in January 2033 | Extra cost of the part bought then | Median extra cost | If the whole reserve were bought then | "
+          + " | ".join(f"Covered by a {h:.0%} hold-back" for h in (0.05, 0.10, 0.20)) + " | Reserve itself short |", "|---|---|---|---|---|---|---|---|"]
+    L += [f"| {y:.2%} | +{v['factor']:.2%} | {money(v['extra_p50'])} | {money(v['whole'])} | "
+          + " | ".join(f"{v['cover'][h]:.1%} of paths" for h in (0.05, 0.10, 0.20)) + f" | {v['short']:.2%} of paths |" for y, v in hc["yields"].items()]
     L += ["", "The sampled 95% minimums in M07_summary.md ($16,028, $42,354, $82,809) sat one step too low: with 86 outcomes the four worst "
           "are 4.65% of the paths, so the fifth worst is the 95% minimum."]
     (OUT / "M07_exact_summary.md").write_text("\n".join(L) + "\n")
