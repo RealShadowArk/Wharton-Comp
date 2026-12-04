@@ -188,6 +188,28 @@ def gift_stats(P, share):
     return dict(n=len(g), funded=ok.mean(), zero=(g == 0).mean(), q=q, worst5=worst)
 
 
+def cond_2031(states):
+    """From a known 2031 balance on the 1940-2025 history (Pat 4 Dec: the Depression is not counted), with M07's own
+    functions, seed and paths (so p10, median and p90 match M07_summary.md), adding the 5th percentile for a 95% minimum."""
+    import m07.sim as ms
+    h = ms.shifted(ms.history(1940), ms.ARITH["BASE"])
+    out = []
+    for name, v in states:
+        left, ok = [], 0
+        for rets in ms.block_paths(h, ms.N_PATHS, 2, 5, ms.SEED + 1):
+            w, _ = ms.run_path(rets, start_year=2031, start_wealth=v, contributions={})
+            rv, paid = ms.year_2033(w[-1])
+            left.append(max(0.0, w[-1] - rv["reserve_required"]))
+            ok += paid["all_payments_funded"]
+        out.append(dict(name=name, balance=v, funded=ok / ms.N_PATHS, q={p: ms.q(left, p / 100) for p in (5, 10, 50, 90)}))
+    return out
+
+
+def reserve_at(y):
+    """Cost at the start of 2033 of ten $50,000 payments (start of 2033-2042) if bonds then yield y."""
+    return sum(PAY / (1 + y) ** k for k in range(10))
+
+
 def reserve_runoff(R):
     rows, b = [], R
     for y in range(2033, 2043):
@@ -213,8 +235,50 @@ def fig_allocation(S, path):
     plt.close(fig)
 
 
+def fig_holdback(rows, path):
+    """2033 leftover given to the facility at each hold-back (1940-2025 history), with the 90% and 95% minimums."""
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.3))
+    for i, (lab, g) in enumerate(rows):
+        y = len(rows) - 1 - i
+        range_row(ax, y, g["q"], WITHOUT, None)
+        ax.plot([g["q"][5]], [y], "|", ms=12, mew=2, color=INK)
+        ax.text(g["q"][90] + 8000, y, f"at least {money(g['q'][10])} (90%) or {money(g['q'][5])} (95%); median {money(g['q'][50])}",
+                va="center", fontsize=8)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in rows][::-1])
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xlim(0, 760_000)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"${x / 1000:.0f}k"))
+    ax.set_xlabel("Contribution to the facility in 2033 (thin line: 10th to 90th percentile; thick: 25th to 75th; dot: median; black tick: 5th)")
+    ax.grid(axis="y", visible=False)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_2031_min(cond, path):
+    """The 2033 contribution as seen from a known 2031 balance (1940-2025 history, no hold-back)."""
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.4))
+    names = ["Weak markets to 2031", "Typical", "Strong markets to 2031"]
+    for i, c in enumerate(cond):
+        y = len(cond) - 1 - i
+        ax.plot([c["q"][10], c["q"][90]], [y, y], color=WITHOUT, lw=2, solid_capstyle="round")
+        ax.plot([c["q"][50]], [y], "o", ms=8, color=WITHOUT, mec="white", mew=2)
+        ax.plot([c["q"][5]], [y], "|", ms=12, mew=2, color=INK)
+        ax.text(c["q"][90] + 8000, y, f"at least {money(c['q'][10])} (90%) or {money(c['q'][5])} (95%)", va="center", fontsize=8)
+    ax.set_yticks(range(len(cond)))
+    ax.set_yticklabels([f"{n}\n(balance {money(c['balance'])})" for n, c in zip(names, cond)][::-1], fontsize=8)
+    ax.set_ylim(-0.6, len(cond) - 0.4)
+    ax.set_xlim(0, 900_000)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"${x / 1000:.0f}k"))
+    ax.set_xlabel("2033 contribution seen from the start of 2031 (line: 10th to 90th percentile; dot: median; black tick: 5th)")
+    ax.grid(axis="y", visible=False)
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def fig_wealth(fans, path):
-    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.9), sharey=True)
+    fig, axes = plt.subplots(1, len(fans), figsize=(WIDTH, 2.9), sharey=True, squeeze=False)
+    axes = axes[0]
     for ax, (title, rows) in zip(axes, fans):
         yr = [r["year"] for r in rows]
         ax.fill_between(yr, [r["p10"] for r in rows], [r["p90"] for r in rows], color=BLUE_100, lw=0, label="Middle 80% of paths")
@@ -367,17 +431,20 @@ def main():
     run = reserve_runoff(reserve)
 
     figs = [("fig1_allocation.png", "The WInS portfolio at the original $300,000, by sleeve", "2"),
-            ("fig2_wealth_floor.png", "Projected wealth and the floor, 2027-2033 (Laura's $300,000 + $150,000 plan, M07 BASE, 10,000 paths per history)", "3"),
-            ("fig3_leftover_2033.png", "What is left in 2033 for the facility after the reserve and the first payment", "3"),
-            ("fig4_range_2031.png", "The 2033 contribution range as it would look from the start of 2031", "3"),
+            ("fig2_wealth_floor.png", "Projected wealth and the floor, 2027-2033 (Laura's $300,000 + $150,000 plan, M07 BASE, 10,000 paths, 1940-2025 history)", "3"),
+            ("fig3_leftover_2033.png", "The 2033 facility contribution at each hold-back, with its minimums", "3"),
+            ("fig4_range_2031.png", "The minimum 2033 contribution as it would look from the start of 2031", "3"),
             ("fig5_reserve.png", "The operating reserve paying ten $50,000 payments, 2033-2042 (at the locked 5.24% ladder yield)", "3"),
             ("fig6_risk_vs_money.png", "Where the money is and where the risk comes from (60 months to Oct 2026)", "2"),
             ("fig7_frontier.png", "Our IPS mix against a historical efficient frontier (diagnostic only)", "2"),
             ("fig8_replays.png", "Crash replays: historical crashes placed just before 2033", "3")]
     fig_allocation(S, OUT / figs[0][0])
-    fig_wealth([("With the Great Depression (1928-2025)", m07_fan(1928)), ("Without it (1940-2025)", m07_fan(1940))], OUT / figs[1][0])
-    fig_leftover([("With the Great Depression", WITH, st[(1928, "share_1.00")]), ("Without it", WITHOUT, st[(1940, "share_1.00")])], OUT / figs[2][0])
-    fig_2031(known, OUT / figs[3][0])
+    # Pat 4 Dec: the headline history excludes the Great Depression (1940-2025); the 1928-2025 run stays as a sensitivity
+    fig_wealth([("S&P 500 history 1940-2025 (Great Depression excluded)", m07_fan(1940))], OUT / figs[1][0])
+    fig_holdback([(f"Hold-back {hb}", st[(1940, sh)]) for sh, hb in (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%"))],
+                 OUT / figs[2][0])
+    cond = cond_2031([(r[0], float(r[1].strip("$").replace(",", ""))) for r in known[1]])
+    fig_2031_min(cond, OUT / figs[3][0])
     fig_reserve(run, OUT / figs[4][0])
     fig_risk(rs, OUT / figs[5][0])
     fig_frontier(OUT / figs[6][0])
@@ -482,48 +549,62 @@ def main():
           "All projections: Laura's plan of $300,000 at the start of 2027 and $150,000 at the start of 2028 (CASE); ten nominal $50,000 "
           "payments at the start of 2033-2042 (CASE); WInS gains and losses are never added (competition rule). Floor rule (Option 3): "
           "stocks = 2 x (wealth - floor), at most 100%, the rest earning the 5.24% ladder yield, rebalanced yearly (ASSUMPTION/student "
-          "judgment). M07: 10,000 paths per history, 5-year blocks of S&P 500 years, mean set to M02 BASE 6.95% (TEST).", "",
+          "judgment). M07: 10,000 paths, 5-year blocks of S&P 500 years, mean set to M02 BASE 6.95% (TEST). **Headline history (Pat, "
+          "4 Dec): 1940-2025, the Great Depression excluded**; the 1928-2025 run appears only as a sensitivity.", "",
           "## 3.1 The commitment and the reserve (Figures 2 and 5)", ""]
     L += table(["Fact", "Value", "Label"], [
         ("Reserve needed at the start of 2033 (present value of ten $50,000 payments at 5.24%)", money(reserve), "TEST (M05/M07)"),
         ("Floor at the start of 2027 / 2028", "$295,620 / $311,111", "TEST"),
         ("One-year stock fall that breaks the floor (breach point, m = 2)", "-47.4%", "TEST"),
         ("Worst S&P 500 year 1928-2025 / since 1940", "-43.8% (1931) / -36.5%", "RESEARCH"),
-        ("All ten payments fully funded: with the Great Depression (1928-2025)", pct(st[(1928, 'share_1.00')]['funded'], 2), "TEST"),
-        ("All ten payments fully funded: without it (1940-2025)", pct(st[(1940, 'share_1.00')]['funded'], 2), "TEST"),
+        ("All ten payments fully funded (headline, 1940-2025)", pct(st[(1940, 'share_1.00')]['funded'], 2), "TEST"),
+        ("Sensitivity: with the Great Depression (1928-2025)", pct(st[(1928, 'share_1.00')]['funded'], 2), "TEST"),
         ("Last payment (2042) leaves the reserve at", money(run[-1][2]), "TEST (rounding)")])
     L += ["", "Reserve run-off (Figure 5):", ""]
     L += table(["Year", "Reserve before payment", "Payment", "After payment"], [(y, money(b), money(PAY), money(max(a_, 0))) for y, b, a_ in run])
-    L += ["", "Wealth at the start of each year (Figure 2):", ""]
-    for s, lab in ((1928, "With the Great Depression"), (1940, "Without it")):
-        L += ["", f"*{lab}:*", ""]
-        L += table(["Year", "10th percentile", "Median", "90th percentile", "Floor"],
-                   [(int(r["year"]), money(r["p10"]), money(r["p50"]), money(r["p90"]), money(r["floor"])) for r in m07_fan(s)])
-    L += ["", "## 3.2 The facility contribution in 2033 (Figure 3)", "",
-          "Leftover = wealth at the start of 2033 less the reserve and the first payment. Hold-back = the share kept back for "
-          "flexibility (Pat decides).", ""]
+    L += ["", "Wealth at the start of each year (Figure 2; 1940-2025 history):", ""]
+    fan = m07_fan(1940)
+    L += table(["Year", "10th percentile", "Median", "90th percentile", "Floor"],
+               [(int(r["year"]), money(r["p10"]), money(r["p50"]), money(r["p90"]), money(r["floor"])) for r in fan])
+    med = st[(1940, "share_1.00")]["q"][50]
+    L += ["", "## 3.2 The facility contribution and the hold-back (Figure 3; 1940-2025 history)", "",
+          "*Explanation for the team's understanding; write it in your own words.*", "",
+          "**What the hold-back is.** The case puts the reserve first: at the start of 2033 the plan forms the full reserve "
+          f"({money(reserve)}), pays the first $50,000, and only then decides the facility contribution. What remains is the leftover. "
+          "The hold-back is the share of the leftover the team chooses not to contribute in 2033; it stays invested for Laura. It never "
+          "comes out of the reserve and it is not spent: it is a buffer that is still there if something the model leaves out goes wrong.", "",
+          "**What it protects against (facts):**", "",
+          "- The reserve's cost depends on bond yields in January 2033. The model prices it at the locked 5.24%; only the WInS ladder is "
+          "actually locked, and Laura's real plan buys its bonds at the yields of the day (ASSUMPTION: the same). At lower yields the "
+          "same ten payments cost more:", ""]
+    L += table(["Bond yield in 2033", "Cost of the ten payments at the start of 2033", "Extra vs 5.24%"],
+               [(pct(y, 2), money(reserve_at(y)), money(reserve_at(y) - reserve_at(RATE))) for y in (RATE, 0.045, 0.04, 0.035, 0.03)])
+    L += ["", "- The stock sleeve is modelled as the S&P 500; our stocks have higher betas (Section 2.5), so real outcomes can be wider.",
+          "- Fees, a facility cost overrun, or a change in Laura's plans are not in the model.",
+          "- A smaller 2033 promise than the typical outcome makes the number given to co-sponsors more likely to be met.", "",
+          "**What it costs:** each dollar held back is a dollar not contributed in 2033 (it stays Laura's; nothing is lost).", ""]
     rows = []
-    for s, lab in ((1928, "With the Depression"), (1940, "Without it")):
-        for sh, hb in (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%")):
-            g = st[(s, sh)]
-            rows.append((lab, hb, pct(g["funded"], 2), money(g["q"][10]), money(g["q"][25]), money(g["q"][50]), money(g["q"][75]),
-                         money(g["q"][90]), pct(g["zero"], 1), money(g["worst5"])))
-    L += table(["History", "Hold-back", "Payments funded", "p10", "p25", "Median", "p75", "p90", "Zero contribution", "Worst 5% average"], rows)
-    L += ["", "## 3.3 The 2031 range and its confidence level: the menu (Pat chooses; nothing here is a recommendation)", "",
-          "**A. Seen from today (paths from 2027):**", ""]
-    rows = []
-    for s, lab in ((1928, "With the Depression"), (1940, "Without it")):
-        for sh, hb in (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%")):
-            q = st[(s, sh)]["q"]
-            rows.append((lab, hb, f"{money(q[25])} to {money(q[75])}", f"{money(q[10])} to {money(q[90])}", f"{money(q[5])} to {money(q[95])}",
-                         f"at least {money(q[10])}", f"at least {money(q[5])}"))
-    L += table(["History", "Hold-back", "50% confidence (p25-p75)", "80% (p10-p90)", "90% (p5-p95)", "One-sided 90%", "One-sided 95%"], rows)
-    L += ["", "**B. Seen from the start of 2031, once the balance is known (Figure 4; M07, 0% hold-back):**", ""]
-    for k, lab in enumerate(("With the Great Depression", "Without it")):
-        L += ["", f"*{lab}:*", ""]
-        L += table(["2031 state", "Balance at the start of 2031", "Payments funded", "p10", "Median", "p90"], known[k])
-    L += ["", "The case asks for the range in 2031: table B is what the team would show co-sponsors then; table A is today's "
-          "view of it. Wider confidence = wider, safer, less precise range.", "",
+    for sh, hb in (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%")):
+        g = st[(1940, sh)]
+        rows.append((hb, money(g["q"][5]), money(g["q"][10]), money(g["q"][50]), money(g["q"][90]), money(med - g["q"][50]), pct(g["funded"], 2)))
+    L += table(["Hold-back", "Contribution: at least (95%)", "At least (90%)", "Median", "90th percentile",
+                "Kept back on a median path", "Payments funded"], rows)
+    L += ["", f"For scale: a 10% hold-back keeps about {money(med * 0.1)} on a median path, close to the extra "
+          f"{money(reserve_at(0.04) - reserve_at(RATE))} the reserve would cost if 2033 yields were 4.00% instead of 5.24%. "
+          "The hold-back level is the team's student judgment.", "",
+          "## 3.3 The 2031 range as a minimum ('at least'; Figure 4; 1940-2025 history)", "",
+          "Form (Pat, 4 Dec): a one-sided minimum. Confidence level still to pick: **90%** = the 10th percentile (9 in 10 simulated "
+          "paths give at least this much) or **95%** = the 5th percentile (19 in 20).", "",
+          "**A. Seen from today (paths from 2027):** the 'at least' columns of the 3.2 table.", "",
+          "**B. Seen from the start of 2031, once the balance is known (no hold-back; a 10% hold-back = 90% of each number):**", ""]
+    L += table(["2031 state", "Balance at the start of 2031", "Payments funded", "At least (95%)", "At least (90%)", "Median", "90th percentile"],
+               [(c["name"], money(c["balance"]), pct(c["funded"], 2), money(c["q"][5]), money(c["q"][10]), money(c["q"][50]),
+                 money(c["q"][90])) for c in cond])
+    s28 = st[(1928, "share_1.00")]["q"]
+    L += ["", "In 2031 the team reports the row matching Laura's actual balance; table B shows how much the minimum depends on "
+          "markets between now and 2031.", "",
+          f"Sensitivity, not the headline (with the Great Depression, 1928-2025, seen from 2027, no hold-back): payments funded "
+          f"{pct(st[(1928, 'share_1.00')]['funded'], 2)}; at least {money(s28[10])} (90%) or {money(s28[5])} (95%).", "",
           "## 3.4 Stress tests (Figure 8; deterministic, the same under both histories)", ""]
     L += table(["Replay", "Wealth at the start of 2033", "All payments funded", "Leftover in 2033", "vs no crash"], replays)
     L += ["", "Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00%; leftover middle 80% $65,273 to "
@@ -532,8 +613,8 @@ def main():
     g0 = st[(1940, "share_1.00")]["q"]
     L += table(["Item", "Where it is"], [
         ("The reserve is formed first and fully: $401,623 at the start of 2033", "3.1"),
-        ("Payments funded under both histories (95.32% / 100.00%)", "3.1"),
-        ("The chosen range and its confidence level", "3.3 (Pat's choice)"),
+        ("All ten payments funded in 100.00% of simulated paths (1940-2025 history)", "3.1"),
+        ("The minimum ('at least') at the chosen confidence level and hold-back", "3.2 and 3.3"),
         (f"What a typical path leaves (median about {money(g0[50])}) and what a weak one leaves", "3.2"),
         ("What could move it: a crash just before 2033 (dot-com replay -77%, 2008 replay -80%)", "3.4"),
         ("When the number is firm: the 2031 review, then the reserve formed in January 2033", "Case timeline")])
@@ -553,6 +634,19 @@ def main():
           "- Each stock's red flags (Piotroski, Beneish), worst-year loss vs its 2% budget, and the value tests at each review.",
           "- Concentrations: Nvidia (direct + VOO + XLK) and Taiwan (MediaTek + VXUS) from 2.3.",
           "- The ladder matches 2033-2042 maturities: replace a maturing holding only with the same payment year.", "",
+          "## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)", "",
+          "Pat (4 Dec): the report says the team plans to invest the $150,000 contribution of 2028 in the finalists; they are not "
+          "added to Table 1.", "",
+          f"- Floor rule (TEST, M07 BASE median path): stocks at the start of 2027 = 2 x ({money(fan[0]['p50'])} - {money(fan[0]['floor'])}) = "
+          f"{money(2 * (fan[0]['p50'] - fan[0]['floor']))} ({(2 * (fan[0]['p50'] - fan[0]['floor'])) / fan[0]['p50']:.1%} of the plan); at the start of 2028, "
+          f"after the $150,000, 2 x ({money(fan[1]['p50'])} - {money(fan[1]['floor'])}) = {money(2 * (fan[1]['p50'] - fan[1]['floor']))} "
+          f"({(2 * (fan[1]['p50'] - fan[1]['floor'])) / fan[1]['p50']:.1%}). The plan's stock money arrives mainly with the 2028 contribution.",
+          "- The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, "
+          "TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the "
+          "contribution rules require.",
+          "- Still to come: the management grades (the team's) and the final choice and sizes (the 2% worst-year loss budget; "
+          "maximum positions are in the finalists list). Wharton's reply to the advisor's questions on extra investments and "
+          "position sizes is still pending.", "",
           "# Format checklist (from the instructions)", "",
           "- 9-12 pages excluding references: title page 1, Section 2 2-3 pages, Section 3 6-8 pages.",
           "- Title page: team name, member names, the advisor's first and last name, WInS username.",
@@ -563,11 +657,10 @@ def main():
           "4.8 of the 11 pages after the title page; that leaves about 6 double-spaced pages (roughly 1,650 words) for the team's text. "
           "Cut figures before cutting required content (Figure 2 risk shares and the frontier are the most optional).",
           "- The template PDF is about 0.8 MB, well under the 5 MB limit.", "",
-          "# Pat's decisions still open (student judgments; the menus above give each option's numbers)", "",
-          "- 'High degree of certainty': which history counts (with the Depression 95.32% funded, without it 100.00%) and the share of paths required.",
-          "- The confidence level and form of the 2031 range (3.3: 50%, 80% or 90% two-sided, or a one-sided minimum).",
-          "- The hold-back kept from the 2033 leftover (0%, 10% or 20% shown).",
-          "- Whether to name 2028 additions from the 12 finalists (waiting on Wharton's reply to the advisor's email).",
+          "# Pat's decisions (student judgments)", "",
+          "- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the 2031 range is a "
+          "one-sided minimum ('at least'); the 2028 contribution is planned for the finalists, in the text, not in Table 1.",
+          "- Still open: the confidence level of the minimum (90% or 95%) and the hold-back (0%, 10%, 20% or another level).",
           "- Which stock to walk through in depth (Wolters Kluwer prepared; Euronet the alternative).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     print(f"wrote {OUT / 'fact_pack.md'} and {len(figs)} figures")
