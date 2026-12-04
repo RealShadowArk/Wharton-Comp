@@ -15,6 +15,7 @@ stock are RESEARCH (company classification) and the region grouping follows FTSE
 are emerging markets.
 """
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -684,6 +685,27 @@ def main():
     L += table(["Replay", "Wealth at the start of 2033", "All payments funded", "Leftover in 2033", "vs no crash"], replays)
     L += ["", "Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00%; leftover middle 80% $65,273 to "
           "$475,387, median $187,876 (M07).", "",
+          "## 3.4b Method check: GARCH and regime-switching volatility models (`python -m m07.vol`, TEST, 4 Dec)", "",
+          "Why: the bootstrap can only replay years that happened; no year of 1940-2025, shifted to our base case, is below the -47.4% "
+          "breach point, which is why it shows 100.00%. Two standard volatility models can produce years that are not in the sample, with "
+          "volatility that comes in clusters: a GJR-GARCH(1,1) model with Student-t shocks (Bollerslev, 1986; Glosten et al., 1993) and a "
+          "two-state regime-switching model (Hamilton, 1989). Both are fitted to monthly S&P 500 index data (Yahoo, RESEARCH), given the "
+          "same average (6.95%) and the same volatility of a year as the bootstrap, and run through the same floor rule; 200,000 paths each.", ""]
+    vm = json.loads((ROOT / "outputs/m07/M07_vol_models.json").read_text())
+    for start, lab in (("1940", "1940-2025 (headline)"), ("1928", "1928-2025 (with the Great Depression, sensitivity)")):
+        L += [f"**{lab}:**", ""]
+        L += table(["Method", "All payments funded", "2033 leftover: at least (95%)", "Median", "90th percentile", "Paths with a year below -47.4%"],
+                   [(n, pct(s["funded"], 2), money(s["q5"]), money(s["q50"]), money(s["q90"]), pct(s["path_breach"], 2)) for n, s in vm[start]["results"].items()])
+        L += [""]
+    g, h = vm["1940"]["gjr"], vm["1940"]["hmm"]
+    L += [f"Fitted on 1940-2025: a volatility shock halves in about {g['half_life']:.0f} months and falls raise volatility more than rises "
+          f"(GARCH); {pct(h['share_turbulent'], 0)} of months are 'turbulent' (volatility {pct(h['sd'][1] * 12 ** 0.5)} a year against "
+          f"{pct(h['sd'][0] * 12 ** 0.5)} in calm months) and a turbulent spell lasts about {h['months_turbulent']:.0f} months (regimes).", "",
+          "Reading: (1) the fair statement of the payment risk is 'about 99.5% to 100%, depending on the method', not a flat 100%; the "
+          "unfunded paths are the ones with a single year below -47.4%. (2) The co-sponsor range does not depend on the method: the medians "
+          "are within about $7,000 of each other and the models' 95% minimums are above the bootstrap's, so the bootstrap range is the "
+          "cautious one. Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: "
+          "`outputs/m07/M07_vol_models_summary.md`.", "",
           "## 3.5 Numbers the co-sponsor language needs (the team writes the language)", ""]
     g0 = st[(1940, "share_1.00")]["q"]
     L += table(["Item", "Where it is"], [
@@ -712,7 +734,6 @@ def main():
           "- Concentrations: Nvidia (direct + VOO + XLK) and Taiwan (MediaTek + VXUS) from 2.3.",
           "- The ladder matches 2033-2042 maturities: replace a maturing holding only with the same payment year.", "",
           "## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)", ""]
-    import json
     sp = json.loads((ROOT / "outputs/m07/M07_holdings_2028_split.json").read_text())
     L += ["Pat (4 Dec): the report says the team plans to invest the 2028 contribution in the finalists; they are not added to Table 1.", "",
           "- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, "
@@ -798,7 +819,6 @@ def main():
           "- Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     # every number the report draft uses (tools/build_report_draft.js reads this, so the draft and the fact pack agree)
-    import json
     sim = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
            if l.startswith(("| S&P 500 index", "| Our 2027", "| With the 2028", "| For comparison"))]
     sleeves_fit = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
@@ -815,6 +835,7 @@ def main():
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
                mean_left=exact(1940)["mean"], n_paths=exact(1940)["n"], n_paths_1928=exact(1928)["n"], p50k=p50k, bal50k=bal50k,
                bal50k_share=bal50k_share, bonds_share=bonds,
+               volmodels={k: dict(results=v["results"], gjr=v["gjr"], hmm=v["hmm"]) for k, v in vm.items()},
                cover=dict(bonds_p50=hc["bonds_p50"], buy_p50=hc["buy_p50"],
                           yields={f"{y:.4f}": dict(factor=v["factor"], extra_p50=v["extra_p50"], short=v["short"],
                                                    cover={f"{h:.2f}": c for h, c in v["cover"].items()}) for y, v in hc["yields"].items()}),

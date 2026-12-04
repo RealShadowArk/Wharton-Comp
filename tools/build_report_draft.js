@@ -74,6 +74,7 @@ for (const line of fs.readFileSync(path.join(ROOT, "outputs/portfolio/final_repo
 }
 const S = K.sleeves, R = K.risk, fan = K.fan, hb = K.holdback, cond = K.cond, ra = K.reserve_at;
 const f33 = fan[fan.length - 1];
+const VM = K.volmodels["1940"].results;
 const CV = K.cover, Y4 = CV.yields["0.0400"], Y3 = CV.yields["0.0300"];
 const region = Object.entries(K.region).sort((a, b) => b[1] - a[1]);
 const nv = Object.values(K.nvda).reduce((a, b) => a + b, 0), tw = Object.values(K.taiwan).reduce((a, b) => a + b, 0);
@@ -197,6 +198,7 @@ const children = [
     "Breach point: with m = 2 the floor breaks only if stocks fall more than 47.4% in one year; the worst S&P 500 year since 1940 is -36.6% with dividends (2008; the IPS's 38% is the index without dividends, -38.5%).",
     `Simulation (block bootstrap: every one of the ${K.n_paths.toLocaleString("en-US")} equally likely six-year paths built from 5-year blocks of S&P 500 years 1940-2025, average set to the M02 base case 6.95%): all ten payments funded in ${pc(K.funded_1940, 2)} of paths; median wealth at the start of 2033 ${$(f33.p50)} (10th percentile ${$(f33.p10)}).`,
     `Sensitivity: including the Great Depression years (1928-2025, ${K.n_paths_1928.toLocaleString("en-US")} paths) gives ${pc(K.funded_1928, 2)}. Every unfunded path contains 1931: -43.8% in the data, -48.8% once the whole history is shifted down to our base-case average, which is past the -47.4% breach point. At the historical average every path is funded.`,
+    `Method check (volatility models, m07/vol.py): the bootstrap can only replay years that happened, and no year of 1940-2025 is bad enough to break the floor. Two standard models in which volatility comes in clusters and worse years than any in the sample can occur - a GARCH model (Bollerslev, 1986; Glosten et al., 1993) and a two-regime model (Hamilton, 1989), fitted to monthly S&P 500 data for 1940-2025 and given the same average and the same yearly volatility - fund all ten payments in ${pc(VM["GJR-GARCH(1,1), Student-t"].funded, 2)} and ${pc(VM["Two regimes (calm / turbulent)"].funded, 2)} of 200,000 paths. Their 95% minimums (${$(VM["GJR-GARCH(1,1), Student-t"].q5)} and ${$(VM["Two regimes (calm / turbulent)"].q5)}) and medians (${$(VM["GJR-GARCH(1,1), Student-t"].q50)} and ${$(VM["Two regimes (calm / turbulent)"].q50)}) are close to the bootstrap's (${$(hb["0%"]["5"])} and ${$(hb["0%"]["50"])}). Fair wording: payments funded in about 99.5% to 100% of paths depending on the method; the range does not depend on the method.`,
     `With our actual holdings instead of the index (Table 2): ${sim[2][1]} funded with today's holdings, ${sim[6][1]} once the 2028 additions are in. The result does not depend on how the 2027 money is split (Table 2, rows 1-2).`,
   ]),
   ...figure("fig2_wealth_floor.png", "Projected Wealth and the Floor, 2027-2033",

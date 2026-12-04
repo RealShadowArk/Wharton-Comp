@@ -37,6 +37,8 @@ Board of Governors of the Federal Reserve System. (2026a). *Selected interest ra
 
 Board of Governors of the Federal Reserve System. (2026b, September 16). *Summary of economic projections*. https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm
 
+Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics, 31*(3), 307–327.
+
 Congressional Budget Office. (2026). *The budget and economic outlook: 2026 to 2036*. https://www.cbo.gov/publication/62207
 
 Damodaran, A. (2019). *Historical returns on stocks, bonds and bills: 1928–2018* [Data set]. New York University Stern School of Business. https://pages.stern.nyu.edu/adamodar/New_Home_Page/datafile/histretSPX.html
@@ -44,6 +46,10 @@ Damodaran, A. (2019). *Historical returns on stocks, bonds and bills: 1928–201
 Federal Reserve Bank of St. Louis. (2026a). *3-month Treasury bill secondary market rate (TB3MS)* [Data set]. FRED. https://fred.stlouisfed.org/series/TB3MS
 
 Federal Reserve Bank of St. Louis. (2026b). *Market yield on U.S. Treasury securities at 10-year constant maturity (DGS10)* [Data set]. FRED. https://fred.stlouisfed.org/series/DGS10
+
+Glosten, L. R., Jagannathan, R., & Runkle, D. E. (1993). On the relation between the expected value and the volatility of the nominal excess return on stocks. *The Journal of Finance, 48*(5), 1779–1801.
+
+Hamilton, J. D. (1989). A new approach to the economic analysis of nonstationary time series and the business cycle. *Econometrica, 57*(2), 357–384.
 
 Invesco. (2026). *2026 long-term capital market assumptions*. https://www.invesco.com/apac/en/institutional/insights/multi-asset/long-term-capital-market-assumptions.html (CHECK the publication date)
 

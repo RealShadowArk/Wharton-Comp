@@ -319,6 +319,30 @@ Sensitivity, not the headline (with the Great Depression, 1928-2025, seen from 2
 
 Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00%; leftover middle 80% $65,273 to $475,387, median $187,876 (M07).
 
+## 3.4b Method check: GARCH and regime-switching volatility models (`python -m m07.vol`, TEST, 4 Dec)
+
+Why: the bootstrap can only replay years that happened; no year of 1940-2025, shifted to our base case, is below the -47.4% breach point, which is why it shows 100.00%. Two standard volatility models can produce years that are not in the sample, with volatility that comes in clusters: a GJR-GARCH(1,1) model with Student-t shocks (Bollerslev, 1986; Glosten et al., 1993) and a two-state regime-switching model (Hamilton, 1989). Both are fitted to monthly S&P 500 index data (Yahoo, RESEARCH), given the same average (6.95%) and the same volatility of a year as the bootstrap, and run through the same floor rule; 200,000 paths each.
+
+**1940-2025 (headline):**
+
+| Method | All payments funded | 2033 leftover: at least (95%) | Median | 90th percentile | Paths with a year below -47.4% |
+|---|---|---|---|---|---|
+| Block bootstrap (M07, every path) | 100.00% | $27,571 | $200,284 | $409,380 | 0.00% |
+| GJR-GARCH(1,1), Student-t | 99.46% | $40,617 | $193,308 | $457,230 | 0.66% |
+| Two regimes (calm / turbulent) | 99.49% | $31,384 | $196,881 | $478,491 | 0.61% |
+
+**1928-2025 (with the Great Depression, sensitivity):**
+
+| Method | All payments funded | 2033 leftover: at least (95%) | Median | 90th percentile | Paths with a year below -47.4% |
+|---|---|---|---|---|---|
+| Block bootstrap (M07, every path) | 95.02% | $2,397 | $198,629 | $452,569 | 4.98% |
+| GJR-GARCH(1,1), Student-t | 98.68% | $30,992 | $194,025 | $451,526 | 1.60% |
+| Two regimes (calm / turbulent) | 94.81% | $0 | $204,148 | $510,641 | 6.33% |
+
+Fitted on 1940-2025: a volatility shock halves in about 3 months and falls raise volatility more than rises (GARCH); 18% of months are 'turbulent' (volatility 22.8% a year against 11.6% in calm months) and a turbulent spell lasts about 5 months (regimes).
+
+Reading: (1) the fair statement of the payment risk is 'about 99.5% to 100%, depending on the method', not a flat 100%; the unfunded paths are the ones with a single year below -47.4%. (2) The co-sponsor range does not depend on the method: the medians are within about $7,000 of each other and the models' 95% minimums are above the bootstrap's, so the bootstrap range is the cautious one. Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: `outputs/m07/M07_vol_models_summary.md`.
+
 ## 3.5 Numbers the co-sponsor language needs (the team writes the language)
 
 | Item | Where it is |
