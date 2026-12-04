@@ -655,8 +655,17 @@ def main():
                                                                                   "**Sleeves** (60 monthly USD returns vs SPY, Nov 2021-Oct 2026):")
           .replace("## Results", "**Results:**").strip(), "",
           "Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs "
-          "row 4); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a "
-          "lower beta, recover most of it and raise the minimums (row 3 vs row 2).", "",
+          "the last row); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, "
+          "with a lower beta, recover most of it and raise the minimums; after the management grade, adding the alpha rule changes "
+          "almost nothing.", ""]
+    gr = {r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")] + [r["evidence"].split("/")[-1].split(" ")[0]]
+          for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]}
+    L += ["## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)", ""]
+    L += table(["Company", "Capital allocation", "Guidance record", "Governance", "Controversies", "Average", "Pass (3.0, student judgment)", "Grader file"],
+               [(t, *g[:4], f"{sum(g[:4]) / 4:.2f}", "PASS" if sum(g[:4]) / 4 >= 3 else "fail", g[4]) for t, g in sorted(gr.items(), key=lambda x: -sum(x[1][:4]))])
+    L += ["", "Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Comcast governance 2 (controlling holders); "
+          "Fiserv guidance 1 (FY2025 cut); Everest capital allocation and guidance 2. Consistency to check: missing company guidance "
+          "graded 3 for Comcast and 2 for Everest (Everest also missed analyst estimates).", "",
           "# Format checklist (from the instructions)", "",
           "- 9-12 pages excluding references: title page 1, Section 2 2-3 pages, Section 3 6-8 pages.",
           "- Title page: team name, member names, the advisor's first and last name, WInS username.",
@@ -678,7 +687,7 @@ def main():
     sim = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
            if l.startswith(("| M07 baseline", "| Our 2027", "| With the 2028", "| For comparison"))]
     sleeves_fit = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
-                   if l.startswith(("| A: our", "| Finalists,", "| B: two", "| B7:"))]
+                   if l.startswith(("| A: our", "| Finalists,", "| B: two", "| B7:", "| B9:", "| B6:"))]
     key = dict(sleeves=S["sleeves"], counts=S["counts"], hhi=S["hhi"], n_eff=S["n_eff"], region=S["region"], sector=S["sector"],
                equity=S["equity"], nvda=S["nvda"], taiwan=S["taiwan"], ai=S["ai"], risk={k: list(v) for k, v in rs.items()}, vol=vol,
                funded_1940=st[(1940, "share_1.00")]["funded"], funded_1928=st[(1928, "share_1.00")]["funded"],
@@ -686,6 +695,8 @@ def main():
                                                             (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%"))},
                cond=cond, reserve=reserve, fan=m07_fan(1940), reserve_at={f"{y:.4f}": reserve_at(y) for y in (RATE, 0.045, 0.04, 0.035, 0.03)},
                replays=replays, sim=sim, sim_sleeves=sleeves_fit,
+               grades={r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")]
+                       for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]},
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
                mean_left=sum(float(p["facility_gift"]) for p in P[1940] if p["policy_id"] == "share_1.00") /
                sum(1 for p in P[1940] if p["policy_id"] == "share_1.00"),

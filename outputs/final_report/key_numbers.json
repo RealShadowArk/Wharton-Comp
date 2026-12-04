@@ -323,6 +323,26 @@
    "$23,063"
   ],
   [
+   "With the 2028 additions, the 9 that pass the management grade",
+   "99.68%",
+   "0.32%",
+   "$36,640",
+   "$56,532",
+   "$188,074",
+   "$423,205",
+   "$21,455"
+  ],
+  [
+   "With the 2028 additions, the 6 that pass both rules and the management grade",
+   "99.65%",
+   "0.35%",
+   "$36,377",
+   "$56,550",
+   "$186,923",
+   "$423,118",
+   "$21,218"
+  ],
+  [
    "For comparison: sleeve A under the floor rule from 2027 (not held like Table 1)",
    "98.76%",
    "1.24%",
@@ -365,8 +385,98 @@
    "14.9%",
    "6.40%",
    "+1.1%"
+  ],
+  [
+   "B9: two thirds A + one third the 9 that pass the management grade",
+   "0.84",
+   "7.8%",
+   "15.1%",
+   "6.48%",
+   "-0.7%"
+  ],
+  [
+   "B6: two thirds A + one third those that also pass both rules",
+   "0.83",
+   "8.2%",
+   "15.2%",
+   "6.45%",
+   "+0.9%"
   ]
  ],
+ "grades": {
+  "DECK": [
+   3,
+   4,
+   4,
+   3
+  ],
+  "LULU": [
+   3,
+   3,
+   4,
+   3
+  ],
+  "ACGL": [
+   3,
+   5,
+   3,
+   5
+  ],
+  "EG": [
+   2,
+   2,
+   3,
+   3
+  ],
+  "FISV": [
+   3,
+   1,
+   4,
+   2
+  ],
+  "VICI": [
+   3,
+   4,
+   5,
+   5
+  ],
+  "CMCSA": [
+   3,
+   3,
+   2,
+   3
+  ],
+  "TMUS": [
+   4,
+   5,
+   2,
+   3
+  ],
+  "CI": [
+   3,
+   3,
+   5,
+   3
+  ],
+  "LDOS": [
+   3,
+   4,
+   4,
+   2
+  ],
+  "EXE": [
+   4,
+   4,
+   3,
+   4
+  ],
+  "O": [
+   4,
+   5,
+   5,
+   5
+  ]
+ },
  "all_treasury_left": 199590.60103488015,
  "mean_left": 220880.1977139993,
  "stocks": [

@@ -332,6 +332,8 @@ Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (
 | Finalists, 12 equally weighted | 0.57 | 14.7% | 17.0% | 5.68% | -1.1% |
 | B: two thirds A + one third finalists | 0.84 | 8.0% | 15.2% | 6.49% | -1.4% |
 | B7: two thirds A + one third the 7 that pass both rules | 0.81 | 8.0% | 14.9% | 6.40% | +1.1% |
+| B9: two thirds A + one third the 9 that pass the management grade | 0.84 | 7.8% | 15.1% | 6.48% | -0.7% |
+| B6: two thirds A + one third those that also pass both rules | 0.83 | 8.2% | 15.2% | 6.45% | +0.9% |
 
 Table 1 has 66.2% of the $300,000 in the risky sleeve (core ETFs, tilts and stocks) and the rest in the ladder and cash.
 
@@ -343,11 +345,32 @@ Table 1 has 66.2% of the $300,000 in the risky sleeve (core ETFs, tilts and stoc
 | Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout) | 98.74% | 1.26% | $22,314 | $42,932 | $188,259 | $451,880 | $9,507 |
 | With the 2028 additions: as above, sleeve B (one third finalists) from 2028 | 99.63% | 0.37% | $35,595 | $55,721 | $187,467 | $424,658 | $20,618 |
 | With the 2028 additions, only the 7 that pass both rules (beta and alpha) | 99.74% | 0.26% | $38,036 | $58,520 | $187,479 | $418,733 | $23,063 |
+| With the 2028 additions, the 9 that pass the management grade | 99.68% | 0.32% | $36,640 | $56,532 | $188,074 | $423,205 | $21,455 |
+| With the 2028 additions, the 6 that pass both rules and the management grade | 99.65% | 0.35% | $36,377 | $56,550 | $186,923 | $423,118 | $21,218 |
 | For comparison: sleeve A under the floor rule from 2027 (not held like Table 1) | 98.76% | 1.24% | $23,318 | $45,156 | $187,705 | $435,088 | $9,856 |
 
 Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all ten $50,000 payments); no hold-back.
 
-Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs row 4); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a lower beta, recover most of it and raise the minimums (row 3 vs row 2).
+Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs the last row); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a lower beta, recover most of it and raise the minimums; after the management grade, adding the alpha rule changes almost nothing.
+
+## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)
+
+| Company | Capital allocation | Guidance record | Governance | Controversies | Average | Pass (3.0, student judgment) | Grader file |
+|---|---|---|---|---|---|---|---|
+| O | 4 | 5 | 5 | 5 | 4.75 | PASS | Aryu_EXE_O.docx |
+| VICI | 3 | 4 | 5 | 5 | 4.25 | PASS | Pat_ACGL_EG_FISV_VICI.docx |
+| ACGL | 3 | 5 | 3 | 5 | 4.00 | PASS | Pat_ACGL_EG_FISV_VICI.docx |
+| EXE | 4 | 4 | 3 | 4 | 3.75 | PASS | Aryu_EXE_O.docx |
+| DECK | 3 | 4 | 4 | 3 | 3.50 | PASS | AkshajP_DECK_LULU.docx |
+| TMUS | 4 | 5 | 2 | 3 | 3.50 | PASS | AkshajR_CMCSA_TMUS.docx |
+| CI | 3 | 3 | 5 | 3 | 3.50 | PASS | Akshath_CI_LDOS.docx |
+| LULU | 3 | 3 | 4 | 3 | 3.25 | PASS | AkshajP_DECK_LULU.docx |
+| LDOS | 3 | 4 | 4 | 2 | 3.25 | PASS | Akshath_CI_LDOS.docx |
+| CMCSA | 3 | 3 | 2 | 3 | 2.75 | fail | AkshajR_CMCSA_TMUS.docx |
+| EG | 2 | 2 | 3 | 3 | 2.50 | fail | Pat_ACGL_EG_FISV_VICI.docx |
+| FISV | 3 | 1 | 4 | 2 | 2.50 | fail | Pat_ACGL_EG_FISV_VICI.docx |
+
+Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Comcast governance 2 (controlling holders); Fiserv guidance 1 (FY2025 cut); Everest capital allocation and guidance 2. Consistency to check: missing company guidance graded 3 for Comcast and 2 for Everest (Everest also missed analyst estimates).
 
 # Format checklist (from the instructions)
 

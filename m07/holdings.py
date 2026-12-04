@@ -33,6 +33,12 @@ SEED_SHOCKS = 20261204
 FIN_SHARE = 1 / 3
 FINALISTS = ["ACGL", "CI", "DECK", "EG", "LDOS", "TMUS", "VICI", "CMCSA", "EXE", "FISV", "LULU", "O"]
 BOTH = {"ACGL", "CI", "DECK", "EG", "LDOS", "TMUS", "VICI"}  # pass our rule and the winner's
+# Team management grades (4 Dec 2026; inputs/screen/management_grades.csv): average of capital allocation, guidance record,
+# governance, controversies; pass = 3.0 or more (student judgment, Pat 17 Nov)
+GRADES = {"ACGL": 4.00, "CI": 3.50, "DECK": 3.50, "EG": 2.50, "LDOS": 3.25, "TMUS": 3.50, "VICI": 4.25,
+          "CMCSA": 2.75, "EXE": 3.75, "FISV": 2.50, "LULU": 3.25, "O": 4.75}
+PASS = 3.0
+GRADED = [t for t in FINALISTS if GRADES[t] >= PASS]
 
 
 def table1():
@@ -107,16 +113,23 @@ def main():
     fits = {k: fit(v, mkt) for k, v in monthly.items()}
     both, _, _ = sleeves([t for t in FINALISTS if t in BOTH])  # Pat 4 Dec: the winner's alpha rule added for the 2028 names
     fits["B7"] = fit(both["B"], mkt)
+    g9, _, _ = sleeves(GRADED)
+    fits["B9"] = fit(g9["B"], mkt)
+    g6, _, _ = sleeves([t for t in GRADED if t in BOTH])
+    fits["B6"] = fit(g6["B"], mkt)
     market_paths = ms.block_paths(ms.shifted(ms.history(1940), ms.ARITH["BASE"]), ms.N_PATHS, len(ms.YEARS), 5, ms.SEED)
     rng = random.Random(SEED_SHOCKS)
     shocks = [[rng.gauss(0, 1) for _ in ms.YEARS] for _ in market_paths]
     A, B, SP = (fits["A"]["beta"], fits["A"]["sigma"]), (fits["B"]["beta"], fits["B"]["sigma"]), (1.0, 0.0)
     B7 = (fits["B7"]["beta"], fits["B7"]["sigma"])
+    B9, B6 = (fits["B9"]["beta"], fits["B9"]["sigma"]), (fits["B6"]["beta"], fits["B6"]["sigma"])
     runs = [
         ("M07 baseline: S&P 500 as the stock sleeve, floor rule from 2027", SP, SP, None),
         ("Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout)", A, A, risky27),
         ("With the 2028 additions: as above, sleeve B (one third finalists) from 2028", A, B, risky27),
         ("With the 2028 additions, only the 7 that pass both rules (beta and alpha)", A, B7, risky27),
+        (f"With the 2028 additions, the {len(GRADED)} that pass the management grade", A, B9, risky27),
+        (f"With the 2028 additions, the {len([t for t in GRADED if t in BOTH])} that pass both rules and the management grade", A, B6, risky27),
         ("For comparison: sleeve A under the floor rule from 2027 (not held like Table 1)", A, A, None),
     ]
     res = [(name, stats([run(m, z, s27, s28, r27) for m, z in zip(market_paths, shocks)])) for name, s27, s28, r27 in runs]
@@ -131,7 +144,9 @@ def main():
          "|---|---|---|---|---|---|",
          f"| S&P 500 (M07 baseline) | 1.00 | 0% | - | {ms.ARITH['BASE']:.2%} | - |"]
     for k, lab in (("A", "A: our 2027 portfolio (risky part of Table 1)"), ("F", "Finalists, 12 equally weighted"),
-                   ("B", "B: two thirds A + one third finalists"), ("B7", "B7: two thirds A + one third the 7 that pass both rules")):
+                   ("B", "B: two thirds A + one third finalists"), ("B7", "B7: two thirds A + one third the 7 that pass both rules"),
+                   ("B9", f"B9: two thirds A + one third the {len(GRADED)} that pass the management grade"),
+                   ("B6", "B6: two thirds A + one third those that also pass both rules")):
         f = fits[k]
         L.append(f"| {lab} | {f['beta']:.2f} | {f['sigma']:.1%} | {f['vol']:.1%} | {exp(f['beta']):.2%} | {f['alpha']:+.1%} |")
     L += ["", f"Table 1 has {risky27:.1%} of the $300,000 in the risky sleeve (core ETFs, tilts and stocks) and the rest in the ladder and cash.", "",
