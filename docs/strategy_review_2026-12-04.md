@@ -1,5 +1,7 @@
 # Independent critique of the strategy (4 Dec 2026; for Pat, not for the report)
 
+Numbers updated on 4 Dec to the exact figures (`m07/exact.py`, every path of the block bootstrap).
+
 Written as an outside investment professional would review it, using only our own numbers. Anything the team uses
 from it goes into the report in the team's own words (Wharton AI policy). It does not propose revising the IPS; it
 lists what a judge or a client's adviser is likely to praise or question.
@@ -10,8 +12,8 @@ lists what a judge or a client's adviser is likely to praise or question.
    ladder with one maturity per payment year is the textbook hedge: no credit risk and no reinvestment guesswork for
    those dollars. The ladder is already built, at a blended 5.24%.
 2. **The promise comes first, by construction.** The floor rule never lets stock exposure threaten the reserve unless
-   stocks fall more than 47.4% in one year; the worst S&P 500 year since 1940 is -36.5%. Payments are funded in 100% of
-   simulated paths (1940-2025), 95.32% even with the Great Depression, and 98.7-99.6% with our actual holdings.
+   stocks fall more than 47.4% in one year; the worst S&P 500 year since 1940 is -36.6%. Payments are funded in 100% of
+   simulated paths (1940-2025), 95.02% even with the Great Depression, and 98.7-99.8% with our actual holdings.
 3. **Rules over opinions.** Sizes come from the floor rule and a 2% worst-year loss budget, not forecasts or an
    optimizer. The frontier diagnostic supports this: "optimal" weights swing from 0% to 100% on the same data.
 4. **Thorough valuation discipline.**
@@ -28,12 +30,12 @@ lists what a judge or a client's adviser is likely to praise or question.
 1. **The stocks barely pay for their risk, on our own assumptions.** M02 expects stocks to beat the 5.24% ladder by
    only about 0.26% a year (geometric 5.5% vs 5.24%).
    - Putting all $450,000 in Treasuries at 5.24% leaves about **$199,600** in 2033 with near certainty.
-   - The floor rule's median is the same ($199,626) and its mean only about $21,000 higher ($220,880). Half of its
-     paths end below the all-Treasury result, and 1 in 10 leave less than $48,500.
-   - Our actual holdings, with no alpha assumed, have a lower median ($188,000).
+   - The floor rule's median is about the same ($200,284) and its mean only about $22,000 higher ($221,767). About half
+     of its paths end below the all-Treasury result, and 1 in 10 leave less than $47,100.
+   - Our actual holdings, with no alpha assumed, have a lower median ($186,000).
    - A reviewer will ask why a client who needs certainty takes stock risk for so little expected gain. The best answer
      available within the IPS: the stock sleeve buys a chance of a much larger facility contribution (90th percentile
-     about $405,000), and the floor keeps the payments safe either way. Say this openly rather than leave it to be found.
+     about $409,000), and the floor keeps the payments safe either way. Say this openly rather than leave it to be found.
 2. **Stock-picking without evidence of skill.** Ten single stocks add their own swings: funding falls from 100% to 98.7%
    with our holdings, and the median leftover falls. Unless the DCFs are right more often than not, an index core would
    give the same expected outcome with less risk and less work. Four of the ten stocks have a beta above their sector
@@ -50,8 +52,9 @@ lists what a judge or a client's adviser is likely to praise or question.
    costs up to about $20,000 more. The strongest protection is to buy the plan's ladder as soon as each contribution
    arrives, not only the hold-back.
 5. **Return assumptions and the history choice.**
-   - Excluding the Great Depression is a judgment that improves the headline from 95.32% to 100%; a reviewer may call
-     it optimistic.
+   - Excluding the Great Depression is a judgment that improves the headline from 95.02% to 100%; a reviewer may call
+     it optimistic. The shortfall comes only from paths containing 1931, and only after the whole history is shifted
+     down to our base-case average (-43.8% becomes -48.8%, past the -47.4% breach point).
    - Several published forecasts for US stocks are below our base case (Vanguard 3.9-5.9%).
    - Keep the sensitivity visible and give the reason for the choice.
 6. **Theme and country concentration.**
@@ -75,9 +78,9 @@ lists what a judge or a client's adviser is likely to praise or question.
    - Fund fees are not modelled separately.
    - Taxes are not addressed: is the client's money taxable or held in a charitable vehicle?
 10. **The co-sponsor number is wide.**
-    - Seen from today, the 95% minimum ($27,800) is about a seventh of the median ($199,600). Co-sponsors may find a
+    - Seen from today, the 95% minimum ($27,571) is about a seventh of the median ($200,284). Co-sponsors may find a
       minimum that low unhelpful.
-    - The 2031 update narrows it a lot: on a typical path the 90% minimum is $108,900.
+    - The 2031 update narrows it a lot: on a typical path the 95% minimum is $64,768 (90%: $109,237).
     - Present both views, and explain that the range tightens as 2033 approaches.
 
 ## How to use this in the report without revising the IPS

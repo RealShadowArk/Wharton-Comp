@@ -163,8 +163,26 @@ def m07_paths(start):
     return list(csv.DictReader(open(ROOT / f"outputs/m07/M07_path_summary_{start}.csv")))
 
 
+_EXACT = {}
+
+
+def exact(start):
+    """Every path of M07's block bootstrap for one history (m07.exact): no sampling error."""
+    if start not in _EXACT:
+        import m07.exact as mx
+        _EXACT[start] = mx.from_2027(start)
+    return _EXACT[start]
+
+
 def m07_fan(start):
-    return [{k: float(v) if k != "label" else v for k, v in r.items()} for r in csv.DictReader(open(ROOT / f"outputs/m07/M07_fan_BASE_{start}.csv"))]
+    return exact(start)["fan"]
+
+
+def exact_stats(start, share):
+    import m07.exact as mx
+    d = exact(start)
+    g = sorted(share * x for x in d["left"])
+    return dict(n=d["n"], funded=d["funded"], zero=d["zero"], q=mx.quantiles(d["left"], share), worst5=sum(g[: len(g) // 20]) / (len(g) // 20))
 
 
 def summary_block(header):
@@ -193,20 +211,18 @@ def gift_stats(P, share):
     return dict(n=len(g), funded=ok.mean(), zero=(g == 0).mean(), q=q, worst5=worst)
 
 
-def cond_2031(states):
-    """From a known 2031 balance on the 1940-2025 history (Pat 4 Dec: the Depression is not counted), with M07's own
-    functions, seed and paths (so p10, median and p90 match M07_summary.md), adding the 5th percentile for a 95% minimum."""
+def cond_2031():
+    """The 2033 leftover seen from a known 2031 balance, 1940-2025 history (Pat 4 Dec: the Depression is not counted):
+    every one of the 86 equally likely two-year outcomes (m07.exact), from the 10th, 50th and 90th percentile balances."""
+    import m07.exact as mx
     import m07.sim as ms
-    h = ms.shifted(ms.history(1940), ms.ARITH["BASE"])
     out = []
-    for name, v in states:
-        left, ok = [], 0
-        for rets in ms.block_paths(h, ms.N_PATHS, 2, 5, ms.SEED + 1):
-            w, _ = ms.run_path(rets, start_year=2031, start_wealth=v, contributions={})
-            rv, paid = ms.year_2033(w[-1])
-            left.append(max(0.0, w[-1] - rv["reserve_required"]))
-            ok += paid["all_payments_funded"]
-        out.append(dict(name=name, balance=v, funded=ok / ms.N_PATHS, q={p: ms.q(left, p / 100) for p in (5, 10, 50, 90)}))
+    for name, p in (("Weak markets to 2031 (10th percentile balance)", 0.10), ("Typical (median balance)", 0.50),
+                    ("Strong markets to 2031 (90th percentile balance)", 0.90)):
+        bal = ms.q(exact(1940)["w31"], p)
+        c = mx.from_2031(1940, bal)
+        q = mx.quantiles(c["left"])
+        out.append(dict(name=name, balance=bal, funded=c["funded"], q={k: q[k] for k in (5, 10, 50, 90)}))
     return out
 
 
@@ -266,16 +282,17 @@ def fig_2031_min(cond, path):
     names = ["Weak markets to 2031", "Typical", "Strong markets to 2031"]
     for i, c in enumerate(cond):
         y = len(cond) - 1 - i
-        ax.plot([c["q"][10], c["q"][90]], [y, y], color=WITHOUT, lw=2, solid_capstyle="round")
+        ax.plot([c["q"][5], c["q"][90]], [y, y], color=WITHOUT, lw=2, solid_capstyle="round")
         ax.plot([c["q"][50]], [y], "o", ms=8, color=WITHOUT, mec="white", mew=2)
         ax.plot([c["q"][5]], [y], "|", ms=12, mew=2, color=INK)
-        ax.text(c["q"][90] + 8000, y, f"at least {money(c['q'][10])} (90%) or {money(c['q'][5])} (95%)", va="center", fontsize=8)
+        ax.text(c["q"][5], y + 0.2, f"at least {money(c['q'][5])} (95%); median {money(c['q'][50])}; upper end {money(c['q'][90])}",
+                va="bottom", fontsize=8)
     ax.set_yticks(range(len(cond)))
     ax.set_yticklabels([f"{n}\n(balance {money(c['balance'])})" for n, c in zip(names, cond)][::-1], fontsize=8)
-    ax.set_ylim(-0.6, len(cond) - 0.4)
-    ax.set_xlim(0, 900_000)
+    ax.set_ylim(-0.5, len(cond) - 0.3)
+    ax.set_xlim(0, 700_000)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"${x / 1000:.0f}k"))
-    ax.set_xlabel("2033 contribution seen from the start of 2031 (line: 10th to 90th percentile; dot: median; black tick: 5th)")
+    ax.set_xlabel("2033 contribution seen from the start of 2031 (line: 95% minimum to the 90th percentile; dot: median)")
     ax.grid(axis="y", visible=False)
     fig.savefig(path)
     plt.close(fig)
@@ -428,15 +445,14 @@ def main():
     S = section2(H)
     rs, vol = risk_shares(S)
     sc, cg = screen_rows()
-    P = {s: m07_paths(s) for s in (1928, 1940)}
-    st = {(s, sh): gift_stats(P[s], sh) for s in P for sh in ("share_1.00", "share_0.90", "share_0.80")}
-    known = summary_block("### From a known 2031 balance")
+    st = {(s, sh): exact_stats(s, float(sh.split("_")[1])) for s in (1928, 1940) for sh in ("share_1.00", "share_0.90", "share_0.80")}
     replays = summary_block("## Crash replays")[0]
-    reserve = float(P[1940][0]["reserve_required"])
+    import m07.sim as ms
+    reserve = ms.form_reserve(0, ms.BOND_YIELD)["reserve_required"]
     run = reserve_runoff(reserve)
 
     figs = [("fig1_allocation.png", "The WInS portfolio at the original $300,000, by sleeve", "2"),
-            ("fig2_wealth_floor.png", "Projected wealth and the floor, 2027-2033 (Laura's $300,000 + $150,000 plan, M07 BASE, 10,000 paths, 1940-2025 history)", "3"),
+            ("fig2_wealth_floor.png", "Projected wealth and the floor, 2027-2033 (Laura's $300,000 + $150,000 plan, M07 BASE, all 7,396 paths, 1940-2025 history)", "3"),
             ("fig3_leftover_2033.png", "The 2033 facility contribution at each hold-back, with its minimums", "3"),
             ("fig4_range_2031.png", "The minimum 2033 contribution as it would look from the start of 2031", "3"),
             ("fig5_reserve.png", "The operating reserve paying ten $50,000 payments, 2033-2042 (at the locked 5.24% ladder yield)", "3"),
@@ -448,7 +464,7 @@ def main():
     fig_wealth([("S&P 500 history 1940-2025 (Great Depression excluded)", m07_fan(1940))], OUT / figs[1][0])
     fig_holdback([(f"Hold-back {hb}", st[(1940, sh)]) for sh, hb in (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%"))],
                  OUT / figs[2][0])
-    cond = cond_2031([(r[0], float(r[1].strip("$").replace(",", ""))) for r in known[1]])
+    cond = cond_2031()
     fig_2031_min(cond, OUT / figs[3][0])
     fig_reserve(run, OUT / figs[4][0])
     fig_risk(rs, OUT / figs[5][0])
@@ -464,17 +480,30 @@ def main():
          "## Figures (300 dpi PNG, 6.5 inches wide; APA: number in bold and title in italics above each figure, a 'Note.' below)", ""]
     L += table(["File", "Suggested title (edit freely)", "Section"], [(f"`{f}`", t, s) for f, t, s in figs])
     L += ["", "Sources for the figure notes: Figures 1 and 6 from the WInS holdings (6 Nov 2026) and Yahoo Finance monthly prices; "
-          "Figures 2-5 and 8 from our M07 Monte Carlo (TEST); Figure 7 from our M04 frontier diagnostic (TEST).", "",
+          "Figures 2-5 and 8 from our M07 block bootstrap (every path, TEST); Figure 7 from our M04 frontier diagnostic (TEST).", "",
           "# Section 2: Portfolio Implementation", "",
           "## 2.1 Holdings at $300,000 (required table)", "",
           "Copy `outputs/portfolio/final_report_holdings_table.md` (26 holdings plus cash, total $300,000.00 and 100.00%; amounts at "
           "the prices paid, cash = the remainder). Rebuild: `python tools/portfolio_value.py --report-table`.", "",
           "## 2.2 Allocation by sleeve (Figure 1)", ""]
-    L += table(["Sleeve", "Holdings", "Amount", "Share", "IPS target (structure model v4)"],
+    L += table(["Sleeve", "Holdings", "Amount", "Share", "Plan target (structure model v4, Trading Notes)"],
                [(s, S["counts"][s], money(S["sleeves"][s]), pct(S["sleeves"][s] / ACCOUNT),
                  {"Treasury ladder": "33.6%", "Core ETFs": "17.1% (VOO 70% / VXUS 30%)", "Sector tilts": "9.5% (XLI 3.0, XLK 1.5, XLV 2.5, XLF 2.5)",
                   "Individual stocks": "39.8%", "Cash": "-"}[s]) for s in SLEEVE_ORDER])
-    L += ["", "## 2.3 Diversification", ""]
+    bonds = (S["sleeves"]["Treasury ladder"] + S["sleeves"]["Cash"]) / ACCOUNT
+    L += ["", f"**Against the IPS itself:** the IPS states a 1:2 ratio of bonds to stocks once the 2028 contribution is in. Table 1 holds "
+          f"{pct(bonds)} in the ladder and cash and {pct(1 - bonds)} in stocks and funds: met. The sleeve targets (17.1% / 9.5% / 39.8%) are "
+          "the team's trade plan, not IPS numbers; the IPS's 2% worst-year rule covers each stock and each sector fund (sector funds: "
+          "XLI 1.16%, XLK 0.63%, XLV 0.58%, XLF 1.37% of the account in their worst year, `docs/trading_notes_etfs.md`).", "",
+          f"**Why the stocks are {100 * (0.398 - S['sleeves']['Individual stocks'] / ACCOUNT):.1f} points under the plan's target and the core funds "
+          f"{100 * (S['sleeves']['Core ETFs'] / ACCOUNT - 0.171):.1f} above (trade record, `docs/trade_list_2026-11-05.md`):**", "",
+          "- Samsung (planned, up to $14,664) could not be bought: on 5-6 Nov WInS's Korean price did not update (it showed the previous close "
+          "of KRW 201,500 all session while the market traded near 189,000), and the order did not fill. Pat split that money between VOO "
+          "(+11 shares) and VXUS (+95 shares) on 6 Nov. Pat, 6 Nov: record the WInS data problem in the report.",
+          "- Prices had risen above the 3 Nov closes, so share counts were cut to keep each position under its loss-budget maximum.",
+          "- WInS did not execute the Amsterdam and Xetra orders for Wolters Kluwer and adidas (stale quotes), so they were bought as US "
+          "over-the-counter ADRs (WTKWY, ADDYY). OTC ADRs are allowed (Pat, 4 Dec).", "",
+          "## 2.3 Diversification", ""]
     L += table(["Measure", "Value", "Note"], [
         ("Holdings (excluding cash)", len([h for h in H if h["sleeve"] != "Cash"]), "10 stocks, 6 equity ETFs, 5 iBond ETFs, 5 Treasury bonds"),
         ("Herfindahl index (sum of squared weights)", f"{S['hhi']:.4f}", "M04 spec: HHI = sum of w squared"),
@@ -565,7 +594,10 @@ def main():
           "All projections: Laura's plan of $300,000 at the start of 2027 and $150,000 at the start of 2028 (CASE); ten nominal $50,000 "
           "payments at the start of 2033-2042 (CASE); WInS gains and losses are never added (competition rule). Floor rule (Option 3): "
           "stocks = 2 x (wealth - floor), at most 100%, the rest earning the 5.24% ladder yield, rebalanced yearly (ASSUMPTION/student "
-          "judgment). M07: 10,000 paths, 5-year blocks of S&P 500 years, mean set to M02 BASE 6.95% (TEST). **Headline history (Pat, "
+          "judgment). M07 block bootstrap: 5-year blocks of S&P 500 years, mean set to M02 BASE 6.95%. **Every one of the 7,396 equally likely "
+          "six-year paths is evaluated (`m07/exact.py`), so the figures have no sampling error;** M07's 10,000-path Monte Carlo sample "
+          "(`outputs/m07/M07_summary.md`) agrees within sampling error (90% minimum $48,498 sampled, $47,098 exact). 'At least X (90%)' "
+          "means 90% or more of the paths give X or more (TEST). **Headline history (Pat, "
           "4 Dec): 1940-2025, the Great Depression excluded**; the 1928-2025 run appears only as a sensitivity.", "",
           "## 3.1 The commitment and the reserve (Figures 2 and 5)", ""]
     L += table(["Fact", "Value", "Label"], [
@@ -583,6 +615,11 @@ def main():
     L += table(["Year", "10th percentile", "Median", "90th percentile", "Floor"],
                [(int(r["year"]), money(r["p10"]), money(r["p50"]), money(r["p90"]), money(r["floor"])) for r in fan])
     med = st[(1940, "share_1.00")]["q"][50]
+    import m07.exact as mx
+    g0q = st[(1940, "share_1.00")]["q"]
+    p50k = mx.share_at_least(exact(1940)["left"], 50_000)
+    bal50k = mx.balance_for_minimum(1940, 50_000, 0.95)
+    bal50k_share = mx.share_at_least(exact(1940)["w31"], bal50k)
     L += ["", "## 3.2 The facility contribution and the hold-back (Figure 3; 1940-2025 history)", "",
           "*Explanation for the team's understanding; write it in your own words.*", "",
           "**What the hold-back is.** The case puts the reserve first: at the start of 2033 the plan forms the full reserve "
@@ -611,17 +648,22 @@ def main():
     L += ["", f"For scale: a 10% hold-back keeps about {money(med * 0.1)} on a median path, close to the extra "
           f"{money(reserve_at(0.04) - reserve_at(RATE))} the reserve would cost at most if 2033 yields were 4.00% instead of 5.24%. "
           "The hold-back level is the team's student judgment.", "",
-          "## 3.3 The 2031 range as a minimum ('at least'; Figure 4; 1940-2025 history)", "",
-          "Form (Pat, 4 Dec): a one-sided minimum. Confidence level still to pick: **90%** = the 10th percentile (9 in 10 simulated "
-          "paths give at least this much) or **95%** = the 5th percentile (19 in 20).", "",
-          "**A. Seen from today (paths from 2027):** the 'at least' columns of the 3.2 table.", "",
+          "## 3.3 The 2031 range by market case (Figure 4; 1940-2025 history)", "",
+          "Form (Pat, 4 Dec): the amount is decided in 2031, so the report gives a credible range now: a minimum at **95% confidence** "
+          "(19 in 20 paths give at least this much), the median, and an upper end (the 90th percentile), for weak, typical and strong "
+          "markets to 2031. The IPS says the same: 'In 2031, Laura Gao gives co-sponsors a range based on good and bad market cases for "
+          "the 2033 cushion.'", "",
+          f"**A. Seen from today (paths from 2027, no hold-back):** at least {money(g0q[5])} with 95% confidence; median {money(g0q[50])}; "
+          f"upper end (90th percentile) {money(g0q[90])}. **'At least $50,000 with 95% confidence' is not supported from today:** "
+          f"{pct(p50k, 2)} of the paths leave $50,000 or more (about 9 in 10). It is supported from 2031 once the balance is at least "
+          f"{money(bal50k)}, which {pct(bal50k_share, 1)} of the paths reach, the typical case included (table B).", "",
           "**B. Seen from the start of 2031, once the balance is known (no hold-back; a 10% hold-back = 90% of each number):**", ""]
     L += table(["2031 state", "Balance at the start of 2031", "Payments funded", "At least (95%)", "At least (90%)", "Median", "90th percentile"],
                [(c["name"], money(c["balance"]), pct(c["funded"], 2), money(c["q"][5]), money(c["q"][10]), money(c["q"][50]),
                  money(c["q"][90])) for c in cond])
     s28 = st[(1928, "share_1.00")]["q"]
-    L += ["", "In 2031 the team reports the row matching Laura's actual balance; table B shows how much the minimum depends on "
-          "markets between now and 2031.", "",
+    L += ["", "In 2031 the team reports the row matching Laura's actual balance; table B shows how much the range depends on "
+          "markets between now and 2031. Basis: the S&P 500 index as the stock sleeve (3.9 shows our holdings as a sensitivity).", "",
           f"Sensitivity, not the headline (with the Great Depression, 1928-2025, seen from 2027, no hold-back): payments funded "
           f"{pct(st[(1928, 'share_1.00')]['funded'], 2)}; at least {money(s28[10])} (90%) or {money(s28[5])} (95%).", "",
           "## 3.4 Stress tests (Figure 8; deterministic, the same under both histories)", ""]
@@ -633,7 +675,7 @@ def main():
     L += table(["Item", "Where it is"], [
         ("The reserve is formed first and fully: $401,623 at the start of 2033", "3.1"),
         ("All ten payments funded in 100.00% of simulated paths (1940-2025 history)", "3.1"),
-        ("The minimum ('at least') at the chosen confidence level and hold-back", "3.2 and 3.3"),
+        ("The range by 2031 market case: minimum at 95% confidence, median, upper end; and the hold-back", "3.2 and 3.3"),
         (f"What a typical path leaves (median about {money(g0[50])}) and what a weak one leaves", "3.2"),
         ("What could move it: a crash just before 2033 (dot-com replay -77%, 2008 replay -80%)", "3.4"),
         ("When the number is firm: the 2031 review, then the reserve formed in January 2033", "Case timeline")])
@@ -673,10 +715,10 @@ def main():
           f"- Sizes: equal positions would be about {money(sp['each_new'])} each in {len(sp['new'])} names on a median path. The 2% worst-year loss "
           f"budget at the plan's 2028 scale is {money(sp['budget_2pct'])} (the maximums in the finalists list use $6,000, the WInS scale: multiply "
           f"by {sp['budget_2pct'] / 6000:.2f}), which caps " + ", ".join(f"{t} at {money(v)}" for t, v in list(sp["cap"].items())[:3])
-          + ". Wharton's reply to the advisor's questions on extra investments and position sizes is still pending.", ""]
+          + ". If Wharton answered the advisor's questions on extra investments and position sizes, follow that answer.", ""]
     hs = (ROOT / "outputs/m07/M07_holdings_summary.md").read_text()
     L += ["## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)", "",
-          "Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; "
+          "The same 7,396 market paths (1940-2025), each with 4 draws of the sleeves' own shocks, with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; "
           "no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions take one third of the "
           "stock sleeve, equally weighted (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.", "",
           hs.split("## The sleeves")[1].split("## Reading the runs")[0].replace("(60 monthly USD returns vs SPY, Nov 2021-Oct 2026)",
@@ -692,8 +734,27 @@ def main():
     L += table(["Company", "Capital allocation", "Guidance record", "Governance", "Controversies", "Average", "Pass (3.0, student judgment)", "Grader file"],
                [(t, *g[:4], f"{sum(g[:4]) / 4:.2f}", "PASS" if sum(g[:4]) / 4 >= 3 else "fail", g[4]) for t, g in sorted(gr.items(), key=lambda x: -sum(x[1][:4]))])
     L += ["", "Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Comcast governance 2 (controlling holders); "
-          "Fiserv guidance 1 (FY2025 cut); Everest capital allocation and guidance 2. Consistency to check: missing company guidance "
-          "graded 3 for Comcast and 2 for Everest (Everest also missed analyst estimates).", "",
+          "Fiserv guidance 1 (FY2025 cut); Everest capital allocation and guidance 2.", "",
+          "**The three names graded as 'no company guidance' (Pat, 4 Dec: the guidance exists; looked up 4 Dec; RESEARCH from call "
+          "transcripts and summaries, so check the companies' own releases before citing):**", "",
+          "- **Arch (graded 5 on analyst beats):** gives yearly ranges, not EPS. For 2025: catastrophe load 7-8% of net earned premium, tax "
+          "rate 16-18%. Outcome: 2025 tax rate 14.9% (better than guided, helped by a one-off 1.4-point benefit); the 2025 catastrophe load "
+          "against its range is MISSING. For 2026: the same two ranges, a reinsurance expense ratio of 3.9-4.5% and corporate expenses of $80-90m.",
+          "- **Everest (graded 2):** its 2024-2026 targets (total shareholder return above 17%, group combined ratio 89-91%) were missed: the "
+          "2024 combined ratio was 102.3% after the Q4 2024 reserve charge. Management then set 'mid-teens total shareholder return over the "
+          "cycle' and stopped giving detailed guidance. Outcome since: 13.1% for 2025; 14.2% annualized at Q3 2026, with about $268m of "
+          "unfavorable reserve development in that quarter.",
+          "- **Comcast (graded 3):** no numeric company-wide guidance; directional statements only: Peacock losses to 'meaningfully improve' "
+          "in 2026 ($552m in Q4 2025, $432m in Q1 2026); profit pressure until the second half of 2026; buybacks paused from Q3 2026 until "
+          "the separation planned for mid-2027.",
+          "- **Effect on the pass list (our reading against the team's scale; the graders decide):** Arch passes at any guidance grade. "
+          "Everest and Comcast each pass only with a guidance grade of 4, and the scale's 5 is 'met or beat its own guidance nearly every "
+          "quarter', its 1 'repeated misses or large guidance cuts'. The pass list is unchanged unless a grader raises one of them."]
+    L += [f"- **Rerun if they were raised (`m07/holdings.py`, TEST):** {r[0].lower()}: {r[2]} funded, at least {r[3]} (95%), median {r[5]}."
+          for r in ([c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Comcast"))]
+    L += ["- Sources: Arch Q4 2025 call (fool.com transcript, 10 Feb 2026) and Q4 2024 summary (quartr.com); Everest Q3 2024 and Q3 2026 "
+          "summaries (quartr.com), Q4 2024 release (nasdaq.com), Q3 2026 release (cityam.com); Comcast Q4 2025 call (fool.com transcript, "
+          "29 Jan 2026), Q3 2026 release (finviz.com).", "",
           "# Format checklist (from the instructions)", "",
           "- 9-12 pages excluding references: title page 1, Section 2 2-3 pages, Section 3 6-8 pages.",
           "- Title page: team name, member names, the advisor's first and last name, WInS username.",
@@ -705,10 +766,11 @@ def main():
           "Cut figures before cutting required content (Figure 2 risk shares and the frontier are the most optional).",
           "- The template PDF is about 0.8 MB, well under the 5 MB limit.", "",
           "# Pat's decisions (student judgments)", "",
-          "- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the 2031 range is a "
-          "one-sided minimum ('at least'); the stock part of the 2028 contribution is planned for the graded finalists, in the text, not in Table 1.",
-          "- Still open: the confidence level of the minimum (90% or 95%); the hold-back (0%, 10%, 20% or another level); the 2028 "
-          "set (the 8 new graded names or the 5 that also pass the alpha rule); the team rule for missing company guidance.",
+          "- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the co-sponsor range is given by "
+          "2031 market case (weak, typical, strong) with a minimum at 95% confidence, the median and an upper end; the stock part of the 2028 "
+          "contribution is planned for the graded finalists, in the text, not in Table 1; OTC ADRs are allowed.",
+          "- Still open: the hold-back (0%, 10%, 20% or another level); the 2028 set (the 8 new graded names or the 5 that also pass the "
+          "alpha rule); whether a grader changes a guidance grade now that the company guidance is found (3.10).",
           "- Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     # every number the report draft uses (tools/build_report_draft.js reads this, so the draft and the fact pack agree)
@@ -727,8 +789,9 @@ def main():
                grades={r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")]
                        for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]},
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
-               mean_left=sum(float(p["facility_gift"]) for p in P[1940] if p["policy_id"] == "share_1.00") /
-               sum(1 for p in P[1940] if p["policy_id"] == "share_1.00"),
+               mean_left=exact(1940)["mean"], n_paths=exact(1940)["n"], n_paths_1928=exact(1928)["n"], p50k=p50k, bal50k=bal50k,
+               bal50k_share=bal50k_share, bonds_share=bonds,
+               sens=[[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines() if l.startswith("| Plus Comcast")],
                stocks=[(t, COUNTRY[STOCK[t][0]], cg[STOCK[t][0]]["grade"], sc[STOCK[t][2]]["alpha"], sc[STOCK[t][2]]["beta"],
                         sc[STOCK[t][2]]["etf"], sc[STOCK[t][2]]["etf_alpha"], sc[STOCK[t][2]]["etf_beta"]) for t in STOCK])
     (OUT / "key_numbers.json").write_text(json.dumps(key, indent=1, default=float))

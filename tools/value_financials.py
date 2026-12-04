@@ -66,6 +66,8 @@ def ri_value(bv0, roe, payout, ke, years=10):
 
 
 def ffo_value(cf0, g123, ke):
+    if ke <= G:  # M03 spec: the discount rate must exceed terminal growth
+        raise ValueError(f"cost of equity {ke:.2%} is not above terminal growth {G:.2%}")
     gs = list(g123) + [g123[2] + (G - g123[2]) * k / 7 for k in range(1, 8)]
     cf, total = cf0, 0.0
     for t, g in enumerate(gs, 1):
