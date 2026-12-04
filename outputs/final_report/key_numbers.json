@@ -313,6 +313,16 @@
    "$20,618"
   ],
   [
+   "With the 2028 additions, only the 7 that pass both rules (beta and alpha)",
+   "99.74%",
+   "0.26%",
+   "$38,036",
+   "$58,520",
+   "$187,479",
+   "$418,733",
+   "$23,063"
+  ],
+  [
    "For comparison: sleeve A under the floor rule from 2027 (not held like Table 1)",
    "98.76%",
    "1.24%",
@@ -347,8 +357,18 @@
    "15.2%",
    "6.49%",
    "-1.4%"
+  ],
+  [
+   "B7: two thirds A + one third the 7 that pass both rules",
+   "0.81",
+   "8.0%",
+   "14.9%",
+   "6.40%",
+   "+1.1%"
   ]
  ],
+ "all_treasury_left": 199590.60103488015,
+ "mean_left": 220880.1977139993,
  "stocks": [
   [
    "NVDA",

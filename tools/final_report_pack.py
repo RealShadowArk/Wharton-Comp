@@ -678,7 +678,7 @@ def main():
     sim = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
            if l.startswith(("| M07 baseline", "| Our 2027", "| With the 2028", "| For comparison"))]
     sleeves_fit = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
-                   if l.startswith(("| A: our", "| Finalists,", "| B: two"))]
+                   if l.startswith(("| A: our", "| Finalists,", "| B: two", "| B7:"))]
     key = dict(sleeves=S["sleeves"], counts=S["counts"], hhi=S["hhi"], n_eff=S["n_eff"], region=S["region"], sector=S["sector"],
                equity=S["equity"], nvda=S["nvda"], taiwan=S["taiwan"], ai=S["ai"], risk={k: list(v) for k, v in rs.items()}, vol=vol,
                funded_1940=st[(1940, "share_1.00")]["funded"], funded_1928=st[(1928, "share_1.00")]["funded"],
@@ -686,6 +686,9 @@ def main():
                                                             (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%"))},
                cond=cond, reserve=reserve, fan=m07_fan(1940), reserve_at={f"{y:.4f}": reserve_at(y) for y in (RATE, 0.045, 0.04, 0.035, 0.03)},
                replays=replays, sim=sim, sim_sleeves=sleeves_fit,
+               all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
+               mean_left=sum(float(p["facility_gift"]) for p in P[1940] if p["policy_id"] == "share_1.00") /
+               sum(1 for p in P[1940] if p["policy_id"] == "share_1.00"),
                stocks=[(t, COUNTRY[STOCK[t][0]], cg[STOCK[t][0]]["grade"], sc[STOCK[t][2]]["alpha"], sc[STOCK[t][2]]["beta"],
                         sc[STOCK[t][2]]["etf"], sc[STOCK[t][2]]["etf_alpha"], sc[STOCK[t][2]]["etf_beta"]) for t in STOCK])
     (OUT / "key_numbers.json").write_text(json.dumps(key, indent=1, default=float))

@@ -44,8 +44,9 @@ def table1():
     return amt
 
 
-def sleeves():
+def sleeves(finalists=None):
     """Monthly returns of sleeves A, F (finalists) and B, the market (SPY), and the 2027 risky share."""
+    finalists = finalists or FINALISTS
     R = fr.returns("2021-10")  # 60 months, columns fr.ASSETS
     months = sorted(m for m in fr.series("SPY") if m >= "2021-10")
     spy = fr.series("SPY")
@@ -55,10 +56,10 @@ def sleeves():
     w = np.array([amt[k][1] for k in ("VOO", "VXUS", "XLI", "XLK", "XLV", "XLF")] + [stocks])
     risky27 = w.sum() / 300_000
     A = R[:, :7] @ (w / w.sum())
-    px = {t: fr.series(t) for t in FINALISTS}
+    px = {t: fr.series(t) for t in finalists}
     F = []
     for a, b in zip(months, months[1:]):
-        live = [px[t][b] / px[t][a] - 1 for t in FINALISTS if a in px[t] and b in px[t]]
+        live = [px[t][b] / px[t][a] - 1 for t in finalists if a in px[t] and b in px[t]]
         F.append(sum(live) / len(live))
     F = np.array(F)
     B = (1 - FIN_SHARE) * A + FIN_SHARE * F
@@ -104,14 +105,18 @@ def money(x):
 def main():
     monthly, mkt, risky27 = sleeves()
     fits = {k: fit(v, mkt) for k, v in monthly.items()}
+    both, _, _ = sleeves([t for t in FINALISTS if t in BOTH])  # Pat 4 Dec: the winner's alpha rule added for the 2028 names
+    fits["B7"] = fit(both["B"], mkt)
     market_paths = ms.block_paths(ms.shifted(ms.history(1940), ms.ARITH["BASE"]), ms.N_PATHS, len(ms.YEARS), 5, ms.SEED)
     rng = random.Random(SEED_SHOCKS)
     shocks = [[rng.gauss(0, 1) for _ in ms.YEARS] for _ in market_paths]
     A, B, SP = (fits["A"]["beta"], fits["A"]["sigma"]), (fits["B"]["beta"], fits["B"]["sigma"]), (1.0, 0.0)
+    B7 = (fits["B7"]["beta"], fits["B7"]["sigma"])
     runs = [
         ("M07 baseline: S&P 500 as the stock sleeve, floor rule from 2027", SP, SP, None),
         ("Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout)", A, A, risky27),
         ("With the 2028 additions: as above, sleeve B (one third finalists) from 2028", A, B, risky27),
+        ("With the 2028 additions, only the 7 that pass both rules (beta and alpha)", A, B7, risky27),
         ("For comparison: sleeve A under the floor rule from 2027 (not held like Table 1)", A, A, None),
     ]
     res = [(name, stats([run(m, z, s27, s28, r27) for m, z in zip(market_paths, shocks)])) for name, s27, s28, r27 in runs]
@@ -126,7 +131,7 @@ def main():
          "|---|---|---|---|---|---|",
          f"| S&P 500 (M07 baseline) | 1.00 | 0% | - | {ms.ARITH['BASE']:.2%} | - |"]
     for k, lab in (("A", "A: our 2027 portfolio (risky part of Table 1)"), ("F", "Finalists, 12 equally weighted"),
-                   ("B", "B: two thirds A + one third finalists")):
+                   ("B", "B: two thirds A + one third finalists"), ("B7", "B7: two thirds A + one third the 7 that pass both rules")):
         f = fits[k]
         L.append(f"| {lab} | {f['beta']:.2f} | {f['sigma']:.1%} | {f['vol']:.1%} | {exp(f['beta']):.2%} | {f['alpha']:+.1%} |")
     L += ["", f"Table 1 has {risky27:.1%} of the $300,000 in the risky sleeve (core ETFs, tilts and stocks) and the rest in the ladder and cash.", "",
