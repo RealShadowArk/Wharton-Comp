@@ -314,9 +314,38 @@ Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00
 
 Pat (4 Dec): the report says the team plans to invest the $150,000 contribution of 2028 in the finalists; they are not added to Table 1.
 
-- Floor rule (TEST, M07 BASE median path): stocks at the start of 2027 = 2 x ($300,000 - $295,620) = $8,760 (2.9% of the plan); at the start of 2028, after the $150,000, 2 x ($466,203 - $311,111) = $310,185 (66.5%). The plan's stock money arrives mainly with the 2028 contribution.
+- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, m = 2) scaled to the $300,000 account. It is not 2 x a 2027-only cushion, so the report should not describe 2027 as mostly bonds.
+- Our actual holdings simulated, as held in 2027 and with the 2028 additions: section 3.9.
 - The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the contribution rules require.
 - Still to come: the management grades (the team's) and the final choice and sizes (the 2% worst-year loss budget; maximum positions are in the finalists list). Wharton's reply to the advisor's questions on extra investments and position sizes is still pending.
+
+## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)
+
+Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions = the 12 finalists taking one third of the stock sleeve (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.
+
+**Sleeves** (60 monthly USD returns vs SPY, Nov 2021-Oct 2026):
+
+| Sleeve | Beta | Own (residual) volatility | Total volatility | Expected return used (no alpha) | Past alpha (not used) |
+|---|---|---|---|---|---|
+| S&P 500 (M07 baseline) | 1.00 | 0% | - | 6.95% | - |
+| A: our 2027 portfolio (risky part of Table 1) | 0.98 | 7.5% | 16.9% | 6.89% | -1.5% |
+| Finalists, 12 equally weighted | 0.57 | 14.7% | 17.0% | 5.68% | -1.1% |
+| B: two thirds A + one third finalists | 0.84 | 8.0% | 15.2% | 6.49% | -1.4% |
+
+Table 1 has 66.2% of the $300,000 in the risky sleeve (core ETFs, tilts and stocks) and the rest in the ladder and cash.
+
+**Results:**
+
+| Run | All payments funded | Wealth below the floor at some year start | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile | Worst 5% average |
+|---|---|---|---|---|---|---|---|
+| M07 baseline: S&P 500 as the stock sleeve, floor rule from 2027 | 100.00% | 0.00% | $27,772 | $48,498 | $199,626 | $404,798 | $18,947 |
+| Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout) | 98.74% | 1.26% | $22,314 | $42,932 | $188,259 | $451,880 | $9,507 |
+| With the 2028 additions: as above, sleeve B (one third finalists) from 2028 | 99.63% | 0.37% | $35,595 | $55,721 | $187,467 | $424,658 | $20,618 |
+| For comparison: sleeve A under the floor rule from 2027 (not held like Table 1) | 98.76% | 1.24% | $23,318 | $45,156 | $187,705 | $435,088 | $9,856 |
+
+Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all ten $50,000 payments); no hold-back.
+
+Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs row 4); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a lower beta, recover most of it and raise the minimums (row 3 vs row 2).
 
 # Format checklist (from the instructions)
 

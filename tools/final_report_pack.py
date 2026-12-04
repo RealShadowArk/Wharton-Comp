@@ -637,16 +637,26 @@ def main():
           "## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)", "",
           "Pat (4 Dec): the report says the team plans to invest the $150,000 contribution of 2028 in the finalists; they are not "
           "added to Table 1.", "",
-          f"- Floor rule (TEST, M07 BASE median path): stocks at the start of 2027 = 2 x ({money(fan[0]['p50'])} - {money(fan[0]['floor'])}) = "
-          f"{money(2 * (fan[0]['p50'] - fan[0]['floor']))} ({(2 * (fan[0]['p50'] - fan[0]['floor'])) / fan[0]['p50']:.1%} of the plan); at the start of 2028, "
-          f"after the $150,000, 2 x ({money(fan[1]['p50'])} - {money(fan[1]['floor'])}) = {money(2 * (fan[1]['p50'] - fan[1]['floor']))} "
-          f"({(2 * (fan[1]['p50'] - fan[1]['floor'])) / fan[1]['p50']:.1%}). The plan's stock money arrives mainly with the 2028 contribution.",
+          "- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, "
+          "m = 2) scaled to the $300,000 account. It is not 2 x a 2027-only cushion, so the report should not describe 2027 as mostly bonds.",
+          "- Our actual holdings simulated, as held in 2027 and with the 2028 additions: section 3.9.",
           "- The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, "
           "TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the "
           "contribution rules require.",
           "- Still to come: the management grades (the team's) and the final choice and sizes (the 2% worst-year loss budget; "
           "maximum positions are in the finalists list). Wharton's reply to the advisor's questions on extra investments and "
-          "position sizes is still pending.", "",
+          "position sizes is still pending.", ""]
+    hs = (ROOT / "outputs/m07/M07_holdings_summary.md").read_text()
+    L += ["## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)", "",
+          "Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; "
+          "no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions = the 12 finalists "
+          "taking one third of the stock sleeve (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.", "",
+          hs.split("## The sleeves")[1].split("## Reading the runs")[0].replace("(60 monthly USD returns vs SPY, Nov 2021-Oct 2026)",
+                                                                                  "**Sleeves** (60 monthly USD returns vs SPY, Nov 2021-Oct 2026):")
+          .replace("## Results", "**Results:**").strip(), "",
+          "Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs "
+          "row 4); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a "
+          "lower beta, recover most of it and raise the minimums (row 3 vs row 2).", "",
           "# Format checklist (from the instructions)", "",
           "- 9-12 pages excluding references: title page 1, Section 2 2-3 pages, Section 3 6-8 pages.",
           "- Title page: team name, member names, the advisor's first and last name, WInS username.",
