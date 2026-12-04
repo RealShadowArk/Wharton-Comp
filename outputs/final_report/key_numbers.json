@@ -283,7 +283,7 @@
  ],
  "sim": [
   [
-   "M07 baseline: S&P 500 as the stock sleeve, floor rule from 2027",
+   "S&P 500 index as the stock sleeve, floor rule from 2027 (M07 headline)",
    "100.00%",
    "0.00%",
    "$27,772",
@@ -291,6 +291,16 @@
    "$199,626",
    "$404,798",
    "$18,947"
+  ],
+  [
+   "S&P 500 index, Table 1 mix held in 2027, then the floor rule",
+   "100.00%",
+   "0.00%",
+   "$26,950",
+   "$46,612",
+   "$198,600",
+   "$422,995",
+   "$18,722"
   ],
   [
    "Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout)",
@@ -303,7 +313,7 @@
    "$9,507"
   ],
   [
-   "With the 2028 additions: as above, sleeve B (one third finalists) from 2028",
+   "With the 2028 additions, all 12 finalists (before the management grade)",
    "99.63%",
    "0.37%",
    "$35,595",
@@ -313,7 +323,7 @@
    "$20,618"
   ],
   [
-   "With the 2028 additions, only the 7 that pass both rules (beta and alpha)",
+   "With the 2028 additions, the 7 that pass both rules (before the management grade)",
    "99.74%",
    "0.26%",
    "$38,036",
@@ -323,24 +333,24 @@
    "$23,063"
   ],
   [
-   "With the 2028 additions, the 9 that pass the management grade",
-   "99.68%",
-   "0.32%",
-   "$36,640",
-   "$56,532",
-   "$188,074",
-   "$423,205",
-   "$21,455"
+   "With the 2028 additions, the 8 new names that pass the management grade",
+   "99.79%",
+   "0.21%",
+   "$39,262",
+   "$59,139",
+   "$188,448",
+   "$416,141",
+   "$24,102"
   ],
   [
-   "With the 2028 additions, the 6 that pass both rules and the management grade",
-   "99.65%",
-   "0.35%",
-   "$36,377",
-   "$56,550",
-   "$186,923",
-   "$423,118",
-   "$21,218"
+   "With the 2028 additions, the 5 of them that also pass the alpha rule",
+   "99.84%",
+   "0.16%",
+   "$40,247",
+   "$60,466",
+   "$187,686",
+   "$412,780",
+   "$25,360"
   ],
   [
    "For comparison: sleeve A under the floor rule from 2027 (not held like Table 1)",
@@ -371,7 +381,7 @@
    "-1.1%"
   ],
   [
-   "B: two thirds A + one third finalists",
+   "B: two thirds A + one third the 12 finalists",
    "0.84",
    "8.0%",
    "15.2%",
@@ -387,22 +397,168 @@
    "+1.1%"
   ],
   [
-   "B9: two thirds A + one third the 9 that pass the management grade",
-   "0.84",
-   "7.8%",
-   "15.1%",
-   "6.48%",
-   "-0.7%"
+   "B8: two thirds A + one third the 8 new graded names (ACGL, CI, LDOS, TMUS, VICI, EXE, LULU, O)",
+   "0.82",
+   "7.6%",
+   "14.7%",
+   "6.41%",
+   "-0.6%"
   ],
   [
-   "B6: two thirds A + one third those that also pass both rules",
-   "0.83",
-   "8.2%",
-   "15.2%",
-   "6.45%",
-   "+0.9%"
+   "B5: two thirds A + one third the 5 that also pass the alpha rule (ACGL, CI, LDOS, TMUS, VICI)",
+   "0.79",
+   "8.0%",
+   "14.6%",
+   "6.33%",
+   "+1.4%"
   ]
  ],
+ "split": {
+  "stock_p10": 54864.575646178055,
+  "stock_p50": 107650.13326904524,
+  "stock_p90": 146515.7868507728,
+  "wealth_2028_median": 473136.8023559136,
+  "over_150k": 0.0786,
+  "budget_2pct": 9462.736047118273,
+  "new": [
+   "ACGL",
+   "CI",
+   "LDOS",
+   "TMUS",
+   "VICI",
+   "EXE",
+   "LULU",
+   "O"
+  ],
+  "new_both": [
+   "ACGL",
+   "CI",
+   "LDOS",
+   "TMUS",
+   "VICI"
+  ],
+  "each_new": 13456.266658630655,
+  "each_both": 21530.026653809047,
+  "cap": {
+   "LULU": 11359.827187416895,
+   "CI": 13794.075870434799,
+   "ACGL": 22530.323921710173,
+   "TMUS": 30232.383537119083,
+   "LDOS": 42056.60465385899,
+   "O": 81575.31075101958
+  }
+ },
+ "tests": [
+  [
+   "NVDA",
+   "1 of 16",
+   "yes",
+   7247,
+   7110.25,
+   -136.75
+  ],
+  [
+   "2454",
+   "11 of 16",
+   "no",
+   12529,
+   12446.32,
+   -82.68000000000029
+  ],
+  [
+   "ADBE",
+   "2 of 6",
+   "yes",
+   11636,
+   11450.78,
+   -185.21999999999935
+  ],
+  [
+   "WTKWY",
+   "12 of 19",
+   "no",
+   14924,
+   14801.48,
+   -122.52000000000044
+  ],
+  [
+   "OTEX",
+   "9 of 14",
+   "no",
+   16719,
+   7548.48,
+   -9170.52
+  ],
+  [
+   "TCOM",
+   "1 of 8",
+   "yes",
+   10258,
+   10210.06,
+   -47.94000000000051
+  ],
+  [
+   "EEFT",
+   "not scored",
+   "-",
+   9185,
+   9142.49,
+   -42.51000000000022
+  ],
+  [
+   "DECK",
+   "1 of 13",
+   "yes",
+   8471,
+   8472.95,
+   1.9500000000007276
+  ],
+  [
+   "ADDYY",
+   "6 of 13",
+   "no",
+   11668,
+   11575.13,
+   -92.8700000000008
+  ],
+  [
+   "SNY",
+   "3 of 5",
+   "no",
+   21517,
+   11705.0,
+   -9812.0
+  ]
+ ],
+ "amt": {
+  "VOO": 42820.78,
+  "VXUS": 23093.46,
+  "WTKWY": 14801.48,
+  "IBTM": 12775.41,
+  "2454": 12446.32,
+  "IBTO": 12147.6,
+  "SNY": 11705.0,
+  "ADDYY": 11575.13,
+  "IBTP": 11534.38,
+  "ADBE": 11450.78,
+  "IBTQ": 10884.72,
+  "IBTR": 10292.94,
+  "TCOM": 10210.06,
+  "B-T-4.750-15022037": 9690.67,
+  "B-T-4.500-15052038": 9399.12,
+  "EEFT": 9142.49,
+  "XLI": 8904.0,
+  "DECK": 8472.95,
+  "B-T-4.375-15112039": 8275.17,
+  "B-T-4.250-15112040": 8066.84,
+  "B-T-3.125-15112041": 7637.56,
+  "OTEX": 7548.48,
+  "XLF": 7443.9,
+  "XLV": 7371.84,
+  "NVDA": 7110.25,
+  "XLK": 4482.96,
+  "N/A": 715.71
+ },
  "grades": {
   "DECK": [
    3,

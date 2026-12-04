@@ -174,6 +174,25 @@ From `outputs/M03_Valuation_WKL.AS.md` and `outputs/round2/Round2_scorecard_wave
 
 Ladder total $100,704; bought 8 Oct 2026 for $100,879.41 including $175 commissions; blended locked-in yield 5.2423% (RESEARCH, structure model v4 Bond_Ladder). Fund yields are estimates.
 
+## 2.10 Each stock against the IPS tests (Round 2 scorecards, RESEARCH/TEST)
+
+| Stock | M12 rank in its group | Top two | Maximum position (2% rule) | Held (Table 1) | Within the budget |
+|---|---|---|---|---|---|
+| NVDA | 1 of 16 | yes | $7,247 | $7,110 | yes |
+| 2454 | 11 of 16 | no | $12,529 | $12,446 | yes |
+| ADBE | 2 of 6 | yes | $11,636 | $11,451 | yes |
+| WTKWY | 12 of 19 | no | $14,924 | $14,801 | yes |
+| OTEX | 9 of 14 | no | $16,719 | $7,548 | yes |
+| TCOM | 1 of 8 | yes | $10,258 | $10,210 | yes |
+| EEFT | not scored | - | $9,185 | $9,142 | yes |
+| DECK | 1 of 13 | yes | $8,471 | $8,473 | no: $2 over |
+| ADDYY | 6 of 13 | no | $11,668 | $11,575 | yes |
+| SNY | 3 of 5 | no | $21,517 | $11,705 | yes |
+
+M12 was a research filter, not a pass mark: 4 of the 10 holdings were in their group's top two (Pat, 3 Nov: the top two is a guide; wave 3 names were chosen for low valuations). Every holding passed the binding tests: value above price at all three betas, and upside/downside of at least 1.0. Deckers is $2 over its maximum at the price paid (97 shares x $87.35); every other position is inside its loss budget.
+
+Deckers as the in-depth example (passes every test): M12 1st of 13 (32/32 variants); value 1.54 / 1.46 / 1.60 x price (beta 1.0, 5-year 1.10, full history 0.94); bear case 1.11 x price (no downside in the draft bear); Piotroski 5/9, Beneish -2.62; worst year 1998 -70.8%; passes our beta rule and the winner's alpha rule (alpha +0.6% vs -0.6%, beta 1.08 vs 1.22); management grade 3.50.
+
 # Section 3: Integrated Recommendation and Reflection
 
 All projections: Laura's plan of $300,000 at the start of 2027 and $150,000 at the start of 2028 (CASE); ten nominal $50,000 payments at the start of 2033-2042 (CASE); WInS gains and losses are never added (competition rule). Floor rule (Option 3): stocks = 2 x (wealth - floor), at most 100%, the rest earning the 5.24% ladder yield, rebalanced yearly (ASSUMPTION/student judgment). M07: 10,000 paths, 5-year blocks of S&P 500 years, mean set to M02 BASE 6.95% (TEST). **Headline history (Pat, 4 Dec): 1940-2025, the Great Depression excluded**; the 1928-2025 run appears only as a sensitivity.
@@ -185,7 +204,7 @@ All projections: Laura's plan of $300,000 at the start of 2027 and $150,000 at t
 | Reserve needed at the start of 2033 (present value of ten $50,000 payments at 5.24%) | $401,623 | TEST (M05/M07) |
 | Floor at the start of 2027 / 2028 | $295,620 / $311,111 | TEST |
 | One-year stock fall that breaks the floor (breach point, m = 2) | -47.4% | TEST |
-| Worst S&P 500 year 1928-2025 / since 1940 | -43.8% (1931) / -36.5% | RESEARCH |
+| Worst S&P 500 year 1928-2025 / since 1940 | -43.8% (1931) / -36.6% (2008: -36.55%) | RESEARCH |
 | All ten payments fully funded (headline, 1940-2025) | 100.00% | TEST |
 | Sensitivity: with the Great Depression (1928-2025) | 95.32% | TEST |
 | Last payment (2042) leaves the reserve at | $0 | TEST (rounding) |
@@ -221,11 +240,11 @@ Wealth at the start of each year (Figure 2; 1940-2025 history):
 
 *Explanation for the team's understanding; write it in your own words.*
 
-**What the hold-back is.** The case puts the reserve first: at the start of 2033 the plan forms the full reserve ($401,623), pays the first $50,000, and only then decides the facility contribution. What remains is the leftover. The hold-back is the share of the leftover the team chooses not to contribute in 2033; it stays invested for Laura. It never comes out of the reserve and it is not spent: it is a buffer that is still there if something the model leaves out goes wrong.
+**What the hold-back is.** The case puts the reserve first: at the start of 2033 the plan forms the full reserve ($401,623, which covers all ten payments; the first $50,000 is paid from it at once), and only then decides the facility contribution. What remains is the leftover: wealth less the reserve, with nothing else subtracted. The hold-back is the share of the leftover the team chooses not to contribute in 2033; it stays invested for Laura. It never comes out of the reserve and it is not spent: it is a buffer that is still there if something the model leaves out goes wrong.
 
 **What it protects against (facts):**
 
-- The reserve's cost depends on bond yields in January 2033. The model prices it at the locked 5.24%; only the WInS ladder is actually locked, and Laura's real plan buys its bonds at the yields of the day (ASSUMPTION: the same). At lower yields the same ten payments cost more:
+- The part of the reserve that is not yet in Treasuries is bought in January 2033 at that day's yields. Under the floor rule the plan holds fewer bonds than the floor while the cushion is positive (bonds = floor - cushion): on a median path about $204,000, half of the reserve, is in Treasuries before 2033 and the rest comes from selling stocks. The model prices the whole reserve at 5.24% (ASSUMPTION). If the WHOLE reserve had to be bought at a lower yield it would cost (an upper bound):
 
 | Bond yield in 2033 | Cost of the ten payments at the start of 2033 | Extra vs 5.24% |
 |---|---|---|
@@ -235,8 +254,8 @@ Wealth at the start of each year (Figure 2; 1940-2025 history):
 | 3.50% | $430,384 | $28,761 |
 | 3.00% | $439,305 | $37,682 |
 
-- The stock sleeve is modelled as the S&P 500; our stocks have higher betas (Section 2.5), so real outcomes can be wider.
-- Fees, a facility cost overrun, or a change in Laura's plans are not in the model.
+- The headline model uses the S&P 500 as the stock sleeve; our holdings have about the same beta (0.98) but add their own swings (own volatility 7.5% a year), so real outcomes are wider (3.9).
+- Trading costs, a facility cost overrun, or a change in Laura's plans are not in the model.
 - A smaller 2033 promise than the typical outcome makes the number given to co-sponsors more likely to be met.
 
 **What it costs:** each dollar held back is a dollar not contributed in 2033 (it stays Laura's; nothing is lost).
@@ -247,7 +266,7 @@ Wealth at the start of each year (Figure 2; 1940-2025 history):
 | 10% | $24,995 | $43,648 | $179,663 | $364,319 | $19,963 | 100.00% |
 | 20% | $22,218 | $38,798 | $159,701 | $323,839 | $39,925 | 100.00% |
 
-For scale: a 10% hold-back keeps about $19,963 on a median path, close to the extra $20,143 the reserve would cost if 2033 yields were 4.00% instead of 5.24%. The hold-back level is the team's student judgment.
+For scale: a 10% hold-back keeps about $19,963 on a median path, close to the extra $20,143 the reserve would cost at most if 2033 yields were 4.00% instead of 5.24%. The hold-back level is the team's student judgment.
 
 ## 3.3 The 2031 range as a minimum ('at least'; Figure 4; 1940-2025 history)
 
@@ -295,11 +314,12 @@ Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00
 ## 3.6 Assumptions, uncertainties, limitations (facts to cite)
 
 - Returns: M02 LOW 5.64%, BASE 6.95%, HIGH 7.48% a year (ASSUMPTION, M02 v1.0-DRAFT); bootstrap of S&P 500 total returns 1928-2025 (Damodaran 1928-2018, S&P via YCharts 2019-2025; RESEARCH).
-- The stock sleeve is modelled as the S&P 500, not our ten stocks plus ETFs; our sleeve's beta is above 1 (Section 2.5), so real swings could be larger.
+- The headline model uses the S&P 500 as the stock sleeve, not our ten stocks plus ETFs. Our sleeve's measured beta is 0.98, but its own volatility (7.5% a year) widens the outcomes: funding 98.74% instead of 100.00% (3.9).
 - Bond yield locked at 5.24% (RESEARCH); the 2028 contribution is invested at 2028 yields, which are unknown (ASSUMPTION: the same).
 - Payments are nominal: inflation reduces their real value but not the dollars owed (CASE).
 - Yearly rebalancing; a fall of more than 47.4% within one year breaks the floor (TEST).
-- Fees: ETF expense ratios are small and not modelled separately (ASSUMPTION; check against M02 'net of fees').
+- Fees: the stock return assumption is net of a 0.03% core-fund fee (M02 A-06). The iBonds funds' fee (about 0.07%; check whether the 5.24% blended yield is after it), the sector funds' and VXUS's fees and all trading costs are not modelled separately.
+- Taxes are not modelled: the case does not say whether Laura's money is taxable.
 - Data: Yahoo Finance prices and statements, consensus from secondary sources, some grades provisional (MISSING criteria).
 
 ## 3.7 What to monitor as 2031 and 2033 approach (facts; the team sets any limits as student judgments)
@@ -312,16 +332,17 @@ Lognormal cross-check (M02 BASE 6.95%, volatility 17.8%): payments funded 100.00
 
 ## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)
 
-Pat (4 Dec): the report says the team plans to invest the $150,000 contribution of 2028 in the finalists; they are not added to Table 1.
+Pat (4 Dec): the report says the team plans to invest the 2028 contribution in the finalists; they are not added to Table 1.
 
-- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, m = 2) scaled to the $300,000 account. It is not 2 x a 2027-only cushion, so the report should not describe 2027 as mostly bonds.
-- Our actual holdings simulated, as held in 2027 and with the 2028 additions: section 3.9.
+- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, m = 2) scaled to the $300,000 account. The simulations give the same answer whether the 2027 money is held in that mix or under the year-by-year rule (3.9, rows 1-2), so the report does not need to say how the 2027 money is split.
+- **Not all of the $150,000 can go to stocks under the IPS rule.** Stocks = 2 x cushion puts about $107,650 of it into stocks on a median path ($54,865 after a weak 2027, $146,516 after a strong one) and the rest, about $42,350, into the Treasury ladder. Write 'the stock part of the 2028 contribution'.
 - The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the contribution rules require.
-- Still to come: the management grades (the team's) and the final choice and sizes (the 2% worst-year loss budget; maximum positions are in the finalists list). Wharton's reply to the advisor's questions on extra investments and position sizes is still pending.
+- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum, so the new stock money goes to the other 8 (ACGL, CI, LDOS, TMUS, VICI, EXE, LULU, O); 5 of them also pass the alpha rule (ACGL, CI, LDOS, TMUS, VICI).
+- Sizes: equal positions would be about $13,456 each in 8 names on a median path. The 2% worst-year loss budget at the plan's 2028 scale is $9,463 (the maximums in the finalists list use $6,000, the WInS scale: multiply by 1.58), which caps LULU at $11,360, CI at $13,794, ACGL at $22,530. Wharton's reply to the advisor's questions on extra investments and position sizes is still pending.
 
 ## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)
 
-Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions = the 12 finalists taking one third of the stock sleeve (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.
+Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions take one third of the stock sleeve, equally weighted (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.
 
 **Sleeves** (60 monthly USD returns vs SPY, Nov 2021-Oct 2026):
 
@@ -330,10 +351,10 @@ Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (
 | S&P 500 (M07 baseline) | 1.00 | 0% | - | 6.95% | - |
 | A: our 2027 portfolio (risky part of Table 1) | 0.98 | 7.5% | 16.9% | 6.89% | -1.5% |
 | Finalists, 12 equally weighted | 0.57 | 14.7% | 17.0% | 5.68% | -1.1% |
-| B: two thirds A + one third finalists | 0.84 | 8.0% | 15.2% | 6.49% | -1.4% |
+| B: two thirds A + one third the 12 finalists | 0.84 | 8.0% | 15.2% | 6.49% | -1.4% |
 | B7: two thirds A + one third the 7 that pass both rules | 0.81 | 8.0% | 14.9% | 6.40% | +1.1% |
-| B9: two thirds A + one third the 9 that pass the management grade | 0.84 | 7.8% | 15.1% | 6.48% | -0.7% |
-| B6: two thirds A + one third those that also pass both rules | 0.83 | 8.2% | 15.2% | 6.45% | +0.9% |
+| B8: two thirds A + one third the 8 new graded names (ACGL, CI, LDOS, TMUS, VICI, EXE, LULU, O) | 0.82 | 7.6% | 14.7% | 6.41% | -0.6% |
+| B5: two thirds A + one third the 5 that also pass the alpha rule (ACGL, CI, LDOS, TMUS, VICI) | 0.79 | 8.0% | 14.6% | 6.33% | +1.4% |
 
 Table 1 has 66.2% of the $300,000 in the risky sleeve (core ETFs, tilts and stocks) and the rest in the ladder and cash.
 
@@ -341,17 +362,28 @@ Table 1 has 66.2% of the $300,000 in the risky sleeve (core ETFs, tilts and stoc
 
 | Run | All payments funded | Wealth below the floor at some year start | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile | Worst 5% average |
 |---|---|---|---|---|---|---|---|
-| M07 baseline: S&P 500 as the stock sleeve, floor rule from 2027 | 100.00% | 0.00% | $27,772 | $48,498 | $199,626 | $404,798 | $18,947 |
+| S&P 500 index as the stock sleeve, floor rule from 2027 (M07 headline) | 100.00% | 0.00% | $27,772 | $48,498 | $199,626 | $404,798 | $18,947 |
+| S&P 500 index, Table 1 mix held in 2027, then the floor rule | 100.00% | 0.00% | $26,950 | $46,612 | $198,600 | $422,995 | $18,722 |
 | Our 2027 portfolio held like Table 1 in 2027, then the floor rule (sleeve A throughout) | 98.74% | 1.26% | $22,314 | $42,932 | $188,259 | $451,880 | $9,507 |
-| With the 2028 additions: as above, sleeve B (one third finalists) from 2028 | 99.63% | 0.37% | $35,595 | $55,721 | $187,467 | $424,658 | $20,618 |
-| With the 2028 additions, only the 7 that pass both rules (beta and alpha) | 99.74% | 0.26% | $38,036 | $58,520 | $187,479 | $418,733 | $23,063 |
-| With the 2028 additions, the 9 that pass the management grade | 99.68% | 0.32% | $36,640 | $56,532 | $188,074 | $423,205 | $21,455 |
-| With the 2028 additions, the 6 that pass both rules and the management grade | 99.65% | 0.35% | $36,377 | $56,550 | $186,923 | $423,118 | $21,218 |
+| With the 2028 additions, all 12 finalists (before the management grade) | 99.63% | 0.37% | $35,595 | $55,721 | $187,467 | $424,658 | $20,618 |
+| With the 2028 additions, the 7 that pass both rules (before the management grade) | 99.74% | 0.26% | $38,036 | $58,520 | $187,479 | $418,733 | $23,063 |
+| With the 2028 additions, the 8 new names that pass the management grade | 99.79% | 0.21% | $39,262 | $59,139 | $188,448 | $416,141 | $24,102 |
+| With the 2028 additions, the 5 of them that also pass the alpha rule | 99.84% | 0.16% | $40,247 | $60,466 | $187,686 | $412,780 | $25,360 |
 | For comparison: sleeve A under the floor rule from 2027 (not held like Table 1) | 98.76% | 1.24% | $23,318 | $45,156 | $187,705 | $435,088 | $9,856 |
 
-Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all ten $50,000 payments); no hold-back.
+Leftover = wealth at the start of 2033 less the $401,623 reserve (which pays all ten $50,000 payments, the first included); no hold-back.
 
-Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs the last row); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, with a lower beta, recover most of it and raise the minimums; after the management grade, adding the alpha rule changes almost nothing.
+## The $150,000 at the start of 2028 under stocks = 2 x cushion (sleeve A, Table 1 mix held through 2027)
+
+| Path | New money to stocks | To the Treasury ladder |
+|---|---|---|
+| Weak 2027 (10th percentile) | $54,865 | $95,135 |
+| Median | $107,650 | $42,350 |
+| Strong 2027 (90th percentile) | $146,516 | $3,484 |
+
+More than the whole $150,000 would go to stocks in 7.9% of paths. Median plan value at the start of 2028: $473,137, so the 2% worst-year loss budget is $9,463 at the plan's scale (1.58 x the $6,000 used for WInS). Equal positions in the 8 new names = $13,456 each on a median path ($21,530 with 5); loss-budget maximums at that scale: LULU $11,360, CI $13,794, ACGL $22,530, TMUS $30,232, LDOS $42,057, O $81,575. Deckers is already held at its maximum ($8,473 held, $8,471 allowed in WInS), so it takes no new money.
+
+Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (rows 1-2 for the index, row 3 vs the last row for our holdings); our holdings' own swings cost about 1.3 points of funding against the index; the new names, with lower betas, recover most of it and raise the minimums; adding the alpha rule on top of the management grade moves funding by 0.05 points.
 
 ## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)
 
@@ -384,7 +416,7 @@ Flags: Leidos controversies 2 (open DOJ criminal investigation); T-Mobile and Co
 
 # Pat's decisions (student judgments)
 
-- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the 2031 range is a one-sided minimum ('at least'); the 2028 contribution is planned for the finalists, in the text, not in Table 1.
-- Still open: the confidence level of the minimum (90% or 95%) and the hold-back (0%, 10%, 20% or another level).
-- Which stock to walk through in depth (Wolters Kluwer prepared; Euronet the alternative).
+- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the 2031 range is a one-sided minimum ('at least'); the stock part of the 2028 contribution is planned for the graded finalists, in the text, not in Table 1.
+- Still open: the confidence level of the minimum (90% or 95%); the hold-back (0%, 10%, 20% or another level); the 2028 set (the 8 new graded names or the 5 that also pass the alpha rule); the team rule for missing company guidance.
+- Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).
 

@@ -12,6 +12,9 @@ on a separate References page (double-spaced, 0.5-inch hanging indent).
 
 - **Reference entry:** below, under Anthropic. Add the model version shown in your Claude account if you wish, e.g.
   *Claude (version)*.
+- **Required inside the citation (Wharton AI policy, submission page):** "In your citation, please include 1-2 sentences
+  on how you used that AI tool to achieve your goal." Write those sentences yourselves, directly after the Anthropic
+  entry on the References page (the draft has a yellow slot there).
 - **In-text:** say what AI was used for, in the team's own words. The facts to cover:
   - Claude wrote and ran the model code (M03, M04, M05, M07, M08, the screens);
   - it fetched and organized data from the sources listed below;

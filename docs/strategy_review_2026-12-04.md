@@ -45,8 +45,10 @@ lists what a judge or a client's adviser is likely to praise or question.
    - After a large fall the stock share can stay near zero for good (the "cash lock").
    - Yearly rebalancing means a fall of more than 47% within one year breaks the floor.
 4. **Yield risk outside WInS.** Only the WInS ladder is locked. Laura's real plan buys its bonds in 2027 and 2028 at the
-   yields of the day; every projection assumes 5.24%. If yields fall to 4%, the reserve costs about $20,000 more. The
-   strongest protection is to buy the plan's ladder as soon as each contribution arrives, not only the hold-back.
+   yields of the day; every projection assumes 5.24%. Under the floor rule only about half of the reserve is in
+   Treasuries before 2033 on a typical path; the rest is bought in January 2033. If yields fall to 4%, the reserve
+   costs up to about $20,000 more. The strongest protection is to buy the plan's ladder as soon as each contribution
+   arrives, not only the hold-back.
 5. **Return assumptions and the history choice.**
    - Excluding the Great Depression is a judgment that improves the headline from 95.32% to 100%; a reviewer may call
      it optimistic.

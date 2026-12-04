@@ -69,6 +69,11 @@ LOOK_SRC = ("VOO sectors: Vanguard, 31 Aug 2026 (tools/etf_review.py [V1]); VXUS
             "Nvidia 6.1% of the S&P 500 (Trefis, 13 Nov 2026) and 15.45% of XLK (StockAnalysis, 19 Oct 2026)")
 LADDER_YEAR = {"IBTM": 2033, "IBTO": 2034, "IBTP": 2035, "IBTQ": 2036, "IBTR": 2037, "B-T-4.750-15022037": 2038,
                "B-T-4.500-15052038": 2039, "B-T-4.375-15112039": 2040, "B-T-4.250-15112040": 2041, "B-T-3.125-15112041": 2042}
+# M12 rank and 2% loss-budget maximum of each holding (outputs/round2/Round2_scorecard_*.md: akshajk, wave3_g1, akshajp, wave3_g3,
+# wave3_g2, Akshat's set, consumer_pharma)
+TESTS = [("NVDA", "1 of 16", "yes", 7247), ("2454", "11 of 16", "no", 12529), ("ADBE", "2 of 6", "yes", 11636),
+         ("WTKWY", "12 of 19", "no", 14924), ("OTEX", "9 of 14", "no", 16719), ("TCOM", "1 of 8", "yes", 10258),
+         ("EEFT", "not scored", "-", 9185), ("DECK", "1 of 13", "yes", 8471), ("ADDYY", "6 of 13", "no", 11668), ("SNY", "3 of 5", "no", 21517)]
 COUNTRY = {"USA": "United States", "TWN": "Taiwan", "NLD": "Netherlands", "CAN": "Canada", "CHN": "China",
            "DEU": "Germany", "FRA": "France"}
 PAY, RATE = 50_000, 0.0524
@@ -317,7 +322,7 @@ def fig_leftover(stats, path):
     ax.set_ylim(-0.7, len(stats) - 0.3)
     ax.set_xlim(0, 820_000)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"${x / 1000:.0f}k"))
-    ax.set_xlabel("Leftover in 2033 after the reserve and the first payment (thin line: 10th to 90th percentile; thick: 25th to 75th; dot: median)")
+    ax.set_xlabel("Leftover in 2033 after forming the reserve (thin line: 10th to 90th percentile; thick: 25th to 75th; dot: median)")
     ax.grid(axis="y", visible=False)
     fig.savefig(path)
     plt.close(fig)
@@ -409,7 +414,7 @@ def fig_replays(rows, path):
         ax.text(v + 3000, i, money(v) + ("" if r[2] == "yes" else f"  ({r[2].replace('NO: ', 'payments ')})"), va="center", fontsize=7.5)
     ax.set_xlim(0, max(vals) * 1.35)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"${x / 1000:.0f}k"))
-    ax.set_xlabel("Leftover in 2033 after the reserve and the first payment")
+    ax.set_xlabel("Leftover in 2033 after forming the reserve (which covers all ten payments)")
     ax.tick_params(axis="y", labelsize=8)
     ax.grid(axis="y", visible=False)
     fig.savefig(path)
@@ -545,6 +550,17 @@ def main():
                    [h for h in H if h["ticker"] in LADDER_YEAR], key=lambda h: LADDER_YEAR[h["ticker"]])])
     L += ["", f"Ladder total {money(S['sleeves']['Treasury ladder'])}; bought 8 Oct 2026 for $100,879.41 including $175 commissions; "
           "blended locked-in yield 5.2423% (RESEARCH, structure model v4 Bond_Ladder). Fund yields are estimates.", "",
+          "## 2.10 Each stock against the IPS tests (Round 2 scorecards, RESEARCH/TEST)", ""]
+    tests = [(t, m12, top2, mx, a[t], a[t] - mx) for t, m12, top2, mx in TESTS]
+    L += table(["Stock", "M12 rank in its group", "Top two", "Maximum position (2% rule)", "Held (Table 1)", "Within the budget"],
+               [(t, m12, top2, money(mx), money(h), "yes" if d <= 0 else f"no: {money(d)} over") for t, m12, top2, mx, h, d in tests])
+    L += ["", f"M12 was a research filter, not a pass mark: {sum(1 for x in tests if x[2] == 'yes')} of the 10 holdings were in their group's top two "
+          "(Pat, 3 Nov: the top two is a guide; wave 3 names were chosen for low valuations). Every holding passed the binding tests: "
+          "value above price at all three betas, and upside/downside of at least 1.0. Deckers is $2 over its maximum at the price paid "
+          "(97 shares x $87.35); every other position is inside its loss budget.", "",
+          "Deckers as the in-depth example (passes every test): M12 1st of 13 (32/32 variants); value 1.54 / 1.46 / 1.60 x price (beta 1.0, "
+          "5-year 1.10, full history 0.94); bear case 1.11 x price (no downside in the draft bear); Piotroski 5/9, Beneish -2.62; worst "
+          "year 1998 -70.8%; passes our beta rule and the winner's alpha rule (alpha +0.6% vs -0.6%, beta 1.08 vs 1.22); management grade 3.50.", "",
           "# Section 3: Integrated Recommendation and Reflection", "",
           "All projections: Laura's plan of $300,000 at the start of 2027 and $150,000 at the start of 2028 (CASE); ten nominal $50,000 "
           "payments at the start of 2033-2042 (CASE); WInS gains and losses are never added (competition rule). Floor rule (Option 3): "
@@ -556,7 +572,7 @@ def main():
         ("Reserve needed at the start of 2033 (present value of ten $50,000 payments at 5.24%)", money(reserve), "TEST (M05/M07)"),
         ("Floor at the start of 2027 / 2028", "$295,620 / $311,111", "TEST"),
         ("One-year stock fall that breaks the floor (breach point, m = 2)", "-47.4%", "TEST"),
-        ("Worst S&P 500 year 1928-2025 / since 1940", "-43.8% (1931) / -36.5%", "RESEARCH"),
+        ("Worst S&P 500 year 1928-2025 / since 1940", "-43.8% (1931) / -36.6% (2008: -36.55%)", "RESEARCH"),
         ("All ten payments fully funded (headline, 1940-2025)", pct(st[(1940, 'share_1.00')]['funded'], 2), "TEST"),
         ("Sensitivity: with the Great Depression (1928-2025)", pct(st[(1928, 'share_1.00')]['funded'], 2), "TEST"),
         ("Last payment (2042) leaves the reserve at", money(run[-1][2]), "TEST (rounding)")])
@@ -570,17 +586,20 @@ def main():
     L += ["", "## 3.2 The facility contribution and the hold-back (Figure 3; 1940-2025 history)", "",
           "*Explanation for the team's understanding; write it in your own words.*", "",
           "**What the hold-back is.** The case puts the reserve first: at the start of 2033 the plan forms the full reserve "
-          f"({money(reserve)}), pays the first $50,000, and only then decides the facility contribution. What remains is the leftover. "
+          f"({money(reserve)}, which covers all ten payments; the first $50,000 is paid from it at once), and only then decides the "
+          "facility contribution. What remains is the leftover: wealth less the reserve, with nothing else subtracted. "
           "The hold-back is the share of the leftover the team chooses not to contribute in 2033; it stays invested for Laura. It never "
           "comes out of the reserve and it is not spent: it is a buffer that is still there if something the model leaves out goes wrong.", "",
           "**What it protects against (facts):**", "",
-          "- The reserve's cost depends on bond yields in January 2033. The model prices it at the locked 5.24%; only the WInS ladder is "
-          "actually locked, and Laura's real plan buys its bonds at the yields of the day (ASSUMPTION: the same). At lower yields the "
-          "same ten payments cost more:", ""]
+          "- The part of the reserve that is not yet in Treasuries is bought in January 2033 at that day's yields. Under the floor rule "
+          "the plan holds fewer bonds than the floor while the cushion is positive (bonds = floor - cushion): on a median path about "
+          "$204,000, half of the reserve, is in Treasuries before 2033 and the rest comes from selling stocks. The model prices the "
+          "whole reserve at 5.24% (ASSUMPTION). If the WHOLE reserve had to be bought at a lower yield it would cost (an upper bound):", ""]
     L += table(["Bond yield in 2033", "Cost of the ten payments at the start of 2033", "Extra vs 5.24%"],
                [(pct(y, 2), money(reserve_at(y)), money(reserve_at(y) - reserve_at(RATE))) for y in (RATE, 0.045, 0.04, 0.035, 0.03)])
-    L += ["", "- The stock sleeve is modelled as the S&P 500; our stocks have higher betas (Section 2.5), so real outcomes can be wider.",
-          "- Fees, a facility cost overrun, or a change in Laura's plans are not in the model.",
+    L += ["", "- The headline model uses the S&P 500 as the stock sleeve; our holdings have about the same beta (0.98) but add their own "
+          "swings (own volatility 7.5% a year), so real outcomes are wider (3.9).",
+          "- Trading costs, a facility cost overrun, or a change in Laura's plans are not in the model.",
           "- A smaller 2033 promise than the typical outcome makes the number given to co-sponsors more likely to be met.", "",
           "**What it costs:** each dollar held back is a dollar not contributed in 2033 (it stays Laura's; nothing is lost).", ""]
     rows = []
@@ -590,7 +609,7 @@ def main():
     L += table(["Hold-back", "Contribution: at least (95%)", "At least (90%)", "Median", "90th percentile",
                 "Kept back on a median path", "Payments funded"], rows)
     L += ["", f"For scale: a 10% hold-back keeps about {money(med * 0.1)} on a median path, close to the extra "
-          f"{money(reserve_at(0.04) - reserve_at(RATE))} the reserve would cost if 2033 yields were 4.00% instead of 5.24%. "
+          f"{money(reserve_at(0.04) - reserve_at(RATE))} the reserve would cost at most if 2033 yields were 4.00% instead of 5.24%. "
           "The hold-back level is the team's student judgment.", "",
           "## 3.3 The 2031 range as a minimum ('at least'; Figure 4; 1940-2025 history)", "",
           "Form (Pat, 4 Dec): a one-sided minimum. Confidence level still to pick: **90%** = the 10th percentile (9 in 10 simulated "
@@ -621,12 +640,14 @@ def main():
     L += ["", "## 3.6 Assumptions, uncertainties, limitations (facts to cite)", "",
           "- Returns: M02 LOW 5.64%, BASE 6.95%, HIGH 7.48% a year (ASSUMPTION, M02 v1.0-DRAFT); bootstrap of S&P 500 total returns "
           "1928-2025 (Damodaran 1928-2018, S&P via YCharts 2019-2025; RESEARCH).",
-          "- The stock sleeve is modelled as the S&P 500, not our ten stocks plus ETFs; our sleeve's beta is above 1 (Section 2.5), so "
-          "real swings could be larger.",
+          "- The headline model uses the S&P 500 as the stock sleeve, not our ten stocks plus ETFs. Our sleeve's measured beta is 0.98, "
+          "but its own volatility (7.5% a year) widens the outcomes: funding 98.74% instead of 100.00% (3.9).",
           "- Bond yield locked at 5.24% (RESEARCH); the 2028 contribution is invested at 2028 yields, which are unknown (ASSUMPTION: the same).",
           "- Payments are nominal: inflation reduces their real value but not the dollars owed (CASE).",
           "- Yearly rebalancing; a fall of more than 47.4% within one year breaks the floor (TEST).",
-          "- Fees: ETF expense ratios are small and not modelled separately (ASSUMPTION; check against M02 'net of fees').",
+          "- Fees: the stock return assumption is net of a 0.03% core-fund fee (M02 A-06). The iBonds funds' fee (about 0.07%; check "
+          "whether the 5.24% blended yield is after it), the sector funds' and VXUS's fees and all trading costs are not modelled separately.",
+          "- Taxes are not modelled: the case does not say whether Laura's money is taxable.",
           "- Data: Yahoo Finance prices and statements, consensus from secondary sources, some grades provisional (MISSING criteria).", "",
           "## 3.7 What to monitor as 2031 and 2033 approach (facts; the team sets any limits as student judgments)", "",
           "- Wealth against the floor each January (the floor path is in 3.1); the cushion = wealth - floor.",
@@ -634,30 +655,37 @@ def main():
           "- Each stock's red flags (Piotroski, Beneish), worst-year loss vs its 2% budget, and the value tests at each review.",
           "- Concentrations: Nvidia (direct + VOO + XLK) and Taiwan (MediaTek + VXUS) from 2.3.",
           "- The ladder matches 2033-2042 maturities: replace a maturing holding only with the same payment year.", "",
-          "## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)", "",
-          "Pat (4 Dec): the report says the team plans to invest the $150,000 contribution of 2028 in the finalists; they are not "
-          "added to Table 1.", "",
+          "## 3.8 Investing the 2028 contribution (in the text only; Table 1 shows the WInS holdings)", ""]
+    import json
+    sp = json.loads((ROOT / "outputs/m07/M07_holdings_2028_split.json").read_text())
+    L += ["Pat (4 Dec): the report says the team plans to invest the 2028 contribution in the finalists; they are not added to Table 1.", "",
           "- Table 1 is the plan's target mix (structure model v4, WInS_Plan: set for the start of 2028 after both contributions, "
-          "m = 2) scaled to the $300,000 account. It is not 2 x a 2027-only cushion, so the report should not describe 2027 as mostly bonds.",
-          "- Our actual holdings simulated, as held in 2027 and with the 2028 additions: section 3.9.",
+          "m = 2) scaled to the $300,000 account. The simulations give the same answer whether the 2027 money is held in that mix or "
+          "under the year-by-year rule (3.9, rows 1-2), so the report does not need to say how the 2027 money is split.",
+          f"- **Not all of the $150,000 can go to stocks under the IPS rule.** Stocks = 2 x cushion puts about {money(sp['stock_p50'])} of it into "
+          f"stocks on a median path ({money(sp['stock_p10'])} after a weak 2027, {money(sp['stock_p90'])} after a strong one) and the rest, about "
+          f"{money(150000 - sp['stock_p50'])}, into the Treasury ladder. Write 'the stock part of the 2028 contribution'.",
           "- The 12 finalists (`docs/finalists_2026-11-19.md`): pass both strategies ACGL, CI, DECK (already held in WInS), EG, LDOS, "
           "TMUS, VICI; pass ours only CMCSA, EXE, FISV, LULU, O. All 12 are on WInS and priced above $5 (checked 19 Nov), as the "
           "contribution rules require.",
-          "- Still to come: the management grades (the team's) and the final choice and sizes (the 2% worst-year loss budget; "
-          "maximum positions are in the finalists list). Wharton's reply to the advisor's questions on extra investments and "
-          "position sizes is still pending.", ""]
+          f"- After the management grades (3.10): 9 pass. Deckers is already held at its loss-budget maximum, so the new stock money goes to "
+          f"the other {len(sp['new'])} ({', '.join(sp['new'])}); {len(sp['new_both'])} of them also pass the alpha rule ({', '.join(sp['new_both'])}).",
+          f"- Sizes: equal positions would be about {money(sp['each_new'])} each in {len(sp['new'])} names on a median path. The 2% worst-year loss "
+          f"budget at the plan's 2028 scale is {money(sp['budget_2pct'])} (the maximums in the finalists list use $6,000, the WInS scale: multiply "
+          f"by {sp['budget_2pct'] / 6000:.2f}), which caps " + ", ".join(f"{t} at {money(v)}" for t, v in list(sp["cap"].items())[:3])
+          + ". Wharton's reply to the advisor's questions on extra investments and position sizes is still pending.", ""]
     hs = (ROOT / "outputs/m07/M07_holdings_summary.md").read_text()
     L += ["## 3.9 Laura's plan simulated with our actual holdings (`python -m m07.holdings`, TEST; Pat 4 Dec)", "",
           "Same market paths as M07 (1940-2025), with each risky sleeve = T-bill + beta x (market - T-bill) + its own shock; "
-          "no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions = the 12 finalists "
-          "taking one third of the stock sleeve (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.", "",
+          "no alpha assumed. 2027 held like Table 1, the floor rule (m = 2) from 2028; the 2028 additions take one third of the "
+          "stock sleeve, equally weighted (ASSUMPTION until sizes are set). Full method: `m07/holdings.py`.", "",
           hs.split("## The sleeves")[1].split("## Reading the runs")[0].replace("(60 monthly USD returns vs SPY, Nov 2021-Oct 2026)",
                                                                                   "**Sleeves** (60 monthly USD returns vs SPY, Nov 2021-Oct 2026):")
           .replace("## Results", "**Results:**").strip(), "",
-          "Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (row 2 vs "
-          "the last row); our holdings' own swings cost about 1.3 points of funding against the S&P 500 baseline; the finalists, "
-          "with a lower beta, recover most of it and raise the minimums; after the management grade, adding the alpha rule changes "
-          "almost nothing.", ""]
+          "Reading: holding Table 1's mix in 2027 changes little against following the floor rule from the first day (rows 1-2 for "
+          "the index, row 3 vs the last row for our holdings); our holdings' own swings cost about 1.3 points of funding against the "
+          "index; the new names, with lower betas, recover most of it and raise the minimums; adding the alpha rule on top of the "
+          "management grade moves funding by 0.05 points.", ""]
     gr = {r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")] + [r["evidence"].split("/")[-1].split(" ")[0]]
           for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]}
     L += ["## 3.10 Management grades of the 12 finalists (the team's, 4 Dec; `inputs/screen/management_grades.csv`)", ""]
@@ -678,23 +706,24 @@ def main():
           "- The template PDF is about 0.8 MB, well under the 5 MB limit.", "",
           "# Pat's decisions (student judgments)", "",
           "- Made (4 Dec): the headline history excludes the Great Depression (1940-2025: 100.00% funded); the 2031 range is a "
-          "one-sided minimum ('at least'); the 2028 contribution is planned for the finalists, in the text, not in Table 1.",
-          "- Still open: the confidence level of the minimum (90% or 95%) and the hold-back (0%, 10%, 20% or another level).",
-          "- Which stock to walk through in depth (Wolters Kluwer prepared; Euronet the alternative).", ""]
+          "one-sided minimum ('at least'); the stock part of the 2028 contribution is planned for the graded finalists, in the text, not in Table 1.",
+          "- Still open: the confidence level of the minimum (90% or 95%); the hold-back (0%, 10%, 20% or another level); the 2028 "
+          "set (the 8 new graded names or the 5 that also pass the alpha rule); the team rule for missing company guidance.",
+          "- Which stock to walk through in depth: Wolters Kluwer (prepared; M12 rank 12 of 19) or Deckers (passes every test; 2.10).", ""]
     (OUT / "fact_pack.md").write_text("\n".join(L) + "\n")
     # every number the report draft uses (tools/build_report_draft.js reads this, so the draft and the fact pack agree)
     import json
     sim = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
-           if l.startswith(("| M07 baseline", "| Our 2027", "| With the 2028", "| For comparison"))]
+           if l.startswith(("| S&P 500 index", "| Our 2027", "| With the 2028", "| For comparison"))]
     sleeves_fit = [[c.strip() for c in l.strip().strip("|").split("|")] for l in hs.splitlines()
-                   if l.startswith(("| A: our", "| Finalists,", "| B: two", "| B7:", "| B9:", "| B6:"))]
+                   if l.startswith(("| A: our", "| Finalists,", "| B: two", "| B7:", "| B8:", "| B5:"))]
     key = dict(sleeves=S["sleeves"], counts=S["counts"], hhi=S["hhi"], n_eff=S["n_eff"], region=S["region"], sector=S["sector"],
                equity=S["equity"], nvda=S["nvda"], taiwan=S["taiwan"], ai=S["ai"], risk={k: list(v) for k, v in rs.items()}, vol=vol,
                funded_1940=st[(1940, "share_1.00")]["funded"], funded_1928=st[(1928, "share_1.00")]["funded"],
                q1928=st[(1928, "share_1.00")]["q"], holdback={hb: st[(1940, sh)]["q"] for sh, hb in
                                                             (("share_1.00", "0%"), ("share_0.90", "10%"), ("share_0.80", "20%"))},
                cond=cond, reserve=reserve, fan=m07_fan(1940), reserve_at={f"{y:.4f}": reserve_at(y) for y in (RATE, 0.045, 0.04, 0.035, 0.03)},
-               replays=replays, sim=sim, sim_sleeves=sleeves_fit,
+               replays=replays, sim=sim, sim_sleeves=sleeves_fit, split=sp, tests=tests, amt=S["amt"],
                grades={r["ticker"]: [int(r[k]) for k in ("capital_allocation", "guidance_record", "governance", "controversies")]
                        for r in csv.DictReader(open(ROOT / "inputs/screen/management_grades.csv")) if r["capital_allocation"]},
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
