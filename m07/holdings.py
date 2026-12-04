@@ -77,11 +77,11 @@ def capped_sizes(total, caps):
     return size
 
 
-def sleeves(finalists=None, weights=None):
+def sleeves(finalists=None, weights=None, start="2021-10"):
     """Monthly returns of sleeves A, F (finalists; equal weights unless given) and B, the market (SPY), and the 2027 risky share."""
     finalists = finalists or FINALISTS
-    R = fr.returns("2021-10")  # 60 months, columns fr.ASSETS
-    months = sorted(m for m in fr.series("SPY") if m >= "2021-10")
+    R = fr.returns(start)  # 60 months by default, columns fr.ASSETS
+    months = sorted(m for m in fr.series("SPY") if m >= start)
     spy = fr.series("SPY")
     mkt = np.array([spy[b] / spy[a] - 1 for a, b in zip(months, months[1:])])
     amt = table1()

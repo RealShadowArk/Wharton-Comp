@@ -27,6 +27,22 @@ Method (student judgments, all TEST):
   pattern: clustering, fat tails, and years that are not in the sample. The 'as fitted' run is reported next to it.
 - The yearly returns go through M07's floor rule unchanged (stocks = 2 x cushion, 5.24% ladder yield, yearly
   rebalancing, Laura's $300,000 in 2027 and $150,000 in 2028).
+With our actual portfolio (Pat, 4 Dec; 1940-2025 only, as in m07.holdings):
+- The market paths of each model drive the market; our holdings follow them as in Table 2 of the report
+  (m07.holdings): sleeve return = T-bill + beta x (market - T-bill) + its own shock, with the beta and own volatility
+  measured on 60 months of our holdings, no alpha. Rows: today's holdings, and with the five 2028 names from 2028.
+- Second variant: the holdings' own swings grow and shrink with the market's volatility in that year (the own shock
+  is multiplied by that year's monthly market volatility over its long-run level; ASSUMPTION), because stock-specific
+  risk also rises in turbulent markets.
+- Third variant: the holdings' beta and own volatility measured over 15 years (Feb 2011 to Oct 2026, 189 months, the
+  longest window all 16 holdings share; today's weights applied backwards, ASSUMPTION) instead of 60 months.
+- Direct fit (diagnostic only): the same GJR-GARCH fitted to the monthly returns of today's risky mix itself over
+  those 189 months, and to the S&P 500 over the same months. 189 months without a 2008 are too few: the fit for our
+  mix stops at the edge of the allowed parameter range, so it is reported as a comparison and never simulated.
+- Two guards keep a fat-tailed model from producing absurd months that would distort the average and the volatility:
+  a simulated GARCH shock is at most 8 standard deviations (the largest in the data, October 1987, is about 5), and
+  simulated volatility is at most twice the highest level the model fits in the data. When the yearly volatility is
+  measured for the like-for-like scaling, a simulated gain above +200% in a year counts as +200%.
 Limits: parameters are estimates and their uncertainty is not simulated; one index; rebalancing only once a year.
 Simulation results do not prove future outcomes.
 """
@@ -51,6 +67,9 @@ MONTHS = 72
 BURN = 240
 BASE = ms.ARITH["BASE"]
 BREACH = (ms.BOND_YIELD - 1) / 2          # one-year stock return below which the floor breaks at m = 2: -47.4%
+H_CAP = 4.0                               # simulated volatility is at most twice the highest level fitted in the data (variance x 4)
+GAIN_CAP = 2.0                            # volatility is measured with yearly gains above +200% counted as +200% (best real year: +52%)
+Z_CAP = 8.0                               # a simulated monthly shock is at most 8 standard deviations (October 1987 was about 5)
 
 
 def monthly_log_returns(start, end=2025):
@@ -90,7 +109,8 @@ def gjr_fit(x):
             best = r
     mu, omega, alpha, gamma, beta, nu = (float(t) for t in best.x)
     pers = alpha + gamma / 2 + beta
-    return dict(mu=mu, omega=omega, alpha=alpha, gamma=gamma, beta=beta, nu=nu, persistence=pers, loglik=-float(best.fun),
+    h_max = float(gjr_variance(x, mu, omega, alpha, gamma, beta)[1].max())      # highest monthly variance the model sees in the data
+    return dict(mu=mu, omega=omega, alpha=alpha, gamma=gamma, beta=beta, nu=nu, persistence=pers, loglik=-float(best.fun), h_max=h_max,
                 vol_annual=math.sqrt(12 * omega / (1 - pers)), half_life=math.log(0.5) / math.log(pers))
 
 
@@ -102,7 +122,9 @@ def gjr_simulate(p, n, rng, months=MONTHS, burn=BURN):
     out = np.empty((months, n))
     for t in range(burn + months):
         h = p["omega"] + (p["alpha"] + p["gamma"] * (e < 0)) * e ** 2 + p["beta"] * h
-        e = np.sqrt(h) * rng.standard_t(p["nu"], n) * scale
+        if "h_max" in p:
+            h = np.minimum(h, H_CAP * p["h_max"])
+        e = np.sqrt(h) * np.clip(rng.standard_t(p["nu"], n) * scale, -Z_CAP, Z_CAP)
         if t >= burn:
             out[t - burn] = p["mu"] + e
     return out
@@ -165,9 +187,10 @@ def yearly(monthly_log, target=BASE, vol=None):
     for _ in range(20):
         growth = np.exp((m + k * (monthly_log - m)).reshape(-1, 12, monthly_log.shape[1]).sum(axis=1))
         R = growth * ((1 + target) / growth.mean()) - 1
-        if vol is None or abs(R.std() / vol - 1) < 1e-5:
+        sd = np.minimum(R, GAIN_CAP).std()          # one absurd simulated year must not set the scale
+        if vol is None or abs(sd / vol - 1) < 1e-5:
             break
-        k *= vol / R.std()
+        k *= vol / sd
     return R
 
 
@@ -188,10 +211,13 @@ def stats(R):
     p = float(ok.mean())
     return dict(funded=p, se=math.sqrt(p * (1 - p) / n), q5=float(s[int(0.05 * n)]), q10=float(s[int(0.10 * n)]),
                 q50=float(np.median(s)), q90=float(np.quantile(s, 0.90)), mean=float(s.mean()),
-                vol=float(R.std()), year_p1=float(np.quantile(R, 0.01)), year_p01=float(np.quantile(R, 0.001)), year_min=float(R.min()),
+                vol=float(np.minimum(R, GAIN_CAP).std()), year_p1=float(np.quantile(R, 0.01)), year_p01=float(np.quantile(R, 0.001)), year_min=float(R.min()),
                 year_max=float(R.max()),
                 below_2008=float((R < -0.366).mean()), below_breach=float((R < BREACH).mean()),
                 path_breach=float((R < BREACH).any(axis=0).mean()))
+
+
+SIMS = {}      # the 1940-2025 monthly paths of each model, kept for the holdings runs
 
 
 def run(start, n=N_PATHS, seed=SEED):
@@ -207,6 +233,8 @@ def run(start, n=N_PATHS, seed=SEED):
                 year_max=float(hist.max()), below_2008=float((hist < -0.366).mean()), below_breach=float((hist < BREACH).mean()),
                 path_breach=1 - d["funded"])
     xg, xh = gjr_simulate(g, n, rng), hmm_simulate(h, n, rng)
+    if start == 1940:
+        SIMS.update({"GJR-GARCH(1,1), Student-t": xg, "Two regimes (calm / turbulent)": xh})
     return dict(start=start, months=len(x), month_vol=float(x.std(ddof=1) * math.sqrt(12)),
                 acf_sq=float(np.corrcoef(sq[1:], sq[:-1])[0, 1]), acf_ret=float(np.corrcoef(x[1:], x[:-1])[0, 1]),
                 gjr=g, hmm={k: v for k, v in h.items() if k != "lls"},
@@ -214,6 +242,98 @@ def run(start, n=N_PATHS, seed=SEED):
                          "GJR-GARCH(1,1), Student-t": stats(yearly(xg, vol=boot["vol"])),
                          "Two regimes (calm / turbulent)": stats(yearly(xh, vol=boot["vol"]))},
                 as_fitted={"GJR-GARCH(1,1), Student-t": stats(yearly(xg)), "Two regimes (calm / turbulent)": stats(yearly(xh))})
+
+
+# ---------- the same models with our actual portfolio ----------
+TBILL = 0.04      # as m07.holdings
+
+
+def plan_holdings(R, z, s27, s28, risky27, scale=None):
+    """m07.holdings.run for every path at once: R = market returns (6, n), z = own shocks (6, n), s = (beta, own volatility).
+    In 2027 the risky share is Table 1's (risky27); from 2028 the floor rule. scale (6, n) multiplies the own shocks."""
+    w = np.full(R.shape[1], float(ms.CONTRIBUTIONS[ms.FIRST_YEAR]))
+    for k, year in enumerate(ms.YEARS):
+        beta, sig = s27 if year == ms.FIRST_YEAR else s28
+        rc = np.maximum(-1.0, TBILL + beta * (R[k] - TBILL) + sig * z[k] * (1.0 if scale is None else scale[k]))
+        if year == ms.FIRST_YEAR and risky27 is not None:
+            st = risky27 * w
+        else:
+            st = np.minimum(ms.M * np.maximum(0.0, w - ms.floor(year, ms.BOND_YIELD, ms.MARGIN)), ms.CAP * w)
+        w = st * (1 + rc) + (w - st) * (1 + ms.BOND_YIELD) + ms.CONTRIBUTIONS.get(year + 1, 0)
+    return w
+
+
+def summ(w):
+    reserve = mx.reserve_cost(ms.BOND_YIELD)
+    left = np.sort(np.maximum(0.0, w - reserve))
+    n, p = len(left), float((w >= reserve - TOLERANCE).mean())
+    return dict(funded=p, se=math.sqrt(p * (1 - p) / n), q5=float(left[int(0.05 * n)]), q10=float(left[int(0.10 * n)]),
+                q50=float(np.median(left)), q90=float(np.quantile(left, 0.90)))
+
+
+def vol_scale(monthly_log):
+    """Each year's monthly volatility over its long-run level, shape (6, n); the squares average 1."""
+    rv = monthly_log.reshape(-1, 12, monthly_log.shape[1]).std(axis=1)
+    return rv / math.sqrt((rv ** 2).mean())
+
+
+def holdings(market, n=N_PATHS, seed=SEED + 1):
+    """market: {model name: monthly log returns (72, n)} for 1940-2025. Returns the rows for each sleeve and method."""
+    import random
+
+    from m07 import holdings as mh
+    monthly, mkt, risky27 = mh.sleeves()
+    fa, fb = mh.fit(monthly["A"], mkt), mh.fit(mh.sleeves(mh.NEW_BOTH)[0]["B"], mkt)
+    A, B5 = (fa["beta"], fa["sigma"]), (fb["beta"], fb["sigma"])
+    sleeves = {"S&P 500 index": ((1.0, 0.0), (1.0, 0.0)), "Our holdings today": (A, A),
+               f"Plus the {len(mh.NEW_BOTH)} names for 2028": (A, B5)}
+    # the bootstrap rows exactly as in m07.holdings (every path, 4 draws of the own shocks, the same seed)
+    Rb = np.array(mx.paths(1940) * mh.REPS).T
+    r_ = random.Random(mh.SEED_SHOCKS)
+    zb = np.array([[r_.gauss(0, 1) for _ in ms.YEARS] for _ in range(Rb.shape[1])]).T
+    hist_vol = float(np.array(ms.shifted(ms.history(1940), BASE)).std())
+    rng = np.random.default_rng(seed)
+    out = {name: {"Block bootstrap (M07, every path)": summ(plan_holdings(Rb, zb, s27, s28, risky27))} for name, (s27, s28) in sleeves.items()}
+    scaled = {name: {} for name in sleeves}
+    for model, x in market.items():
+        R, z, sc = yearly(x, vol=hist_vol), rng.standard_normal((6, x.shape[1])), vol_scale(x)
+        for name, (s27, s28) in sleeves.items():
+            out[name][model] = summ(plan_holdings(R, z, s27, s28, risky27))
+            scaled[name][model] = summ(plan_holdings(R, z, s27, s28, risky27, sc))
+    # the same holdings measured over the longest window they share (15 years) instead of 60 months
+    m15, k15, _ = mh.sleeves(start="2011-01")
+    la, lb = mh.fit(m15["A"], k15), mh.fit(mh.sleeves(mh.NEW_BOTH, start="2011-01")[0]["B"], k15)
+    long = {"Our holdings today": ((la["beta"], la["sigma"]),) * 2,
+            f"Plus the {len(mh.NEW_BOTH)} names for 2028": ((la["beta"], la["sigma"]), (lb["beta"], lb["sigma"]))}
+    rows15 = {name: {"Block bootstrap (M07, every path)": summ(plan_holdings(Rb, zb, s27, s28, risky27))} for name, (s27, s28) in long.items()}
+    rng = np.random.default_rng(seed)                       # the same market paths and own shocks as above
+    for model, x in market.items():
+        R, z = yearly(x, vol=hist_vol), rng.standard_normal((6, x.shape[1]))
+        for name, (s27, s28) in long.items():
+            rows15[name][model] = summ(plan_holdings(R, z, s27, s28, risky27))
+    return dict(rows=out, own_swings_with_market=scaled, measured_15_years=rows15, beta_A=fa["beta"], sigma_A=fa["sigma"],
+                beta_B5=fb["beta"], sigma_B5=fb["sigma"], beta_A15=la["beta"], sigma_A15=la["sigma"], beta_B515=lb["beta"],
+                sigma_B515=lb["sigma"], months15=len(k15), risky27=risky27)
+
+
+def direct():
+    """GJR-GARCH fitted to today's risky mix itself and to the S&P 500 over the same months (Feb 2011 - Oct 2026)."""
+    from m04 import frontier as fr
+    from m07 import holdings as mh
+    R = fr.returns("2011-01")
+    amt = mh.table1()
+    w = np.array([amt[k][1] for k in ("VOO", "VXUS", "XLI", "XLK", "XLV", "XLF")] + [sum(v for t, v in amt.values() if t.startswith("Stock"))])
+    months = sorted(m for m in fr.series("SPY") if m >= "2011-01")
+    spy = fr.series("SPY")
+    series = {"Our risky mix (today's weights)": R[:, :7] @ (w / w.sum()),
+              "S&P 500 (SPY), same months": np.array([spy[b] / spy[a] - 1 for a, b in zip(months, months[1:])])}
+    out = {}
+    for name, x in series.items():
+        lx = np.log1p(x)
+        g = gjr_fit(lx)
+        out[name] = dict(months=len(x), vol=float(lx.std(ddof=1) * math.sqrt(12)), worst_month=float(x.min()), fit=g,
+                         at_edge=bool(g["gamma"] > 0.79 or g["alpha"] > 0.49 or g["nu"] < 2.6))
+    return dict(series=out, first=months[1], last=months[-1])
 
 
 def money(x):
@@ -255,7 +375,39 @@ def main():
               f"Fitted regimes (monthly): calm months average {h['mu'][0]:+.2%} with volatility {h['sd'][0] * math.sqrt(12):.1%} a year and last "
               f"{h['months_calm']:.0f} months on average; turbulent months average {h['mu'][1]:+.2%} with volatility {h['sd'][1] * math.sqrt(12):.1%} "
               f"and last {h['months_turbulent']:.0f} months; {h['share_turbulent']:.0%} of months are turbulent in the long run.", ""]
-    L += ["## Reading", "",
+    hd, dr = holdings(SIMS), direct()
+    models = list(hd["rows"]["S&P 500 index"])
+    L += ["## With our actual portfolio (1940-2025)", "",
+          f"The market follows each model; our holdings follow the market as in the report's Table 2: beta {hd['beta_A']:.2f} and own volatility "
+          f"{hd['sigma_A']:.1%} for today's holdings, {hd['beta_B5']:.2f} and {hd['sigma_B5']:.1%} once the five 2028 names take a third of the stock "
+          f"sleeve; no alpha. The 2027 money is held in Table 1's mix ({hd['risky27']:.1%} in stocks and funds), then the floor rule.", "",
+          "| Stock sleeve | Method | All payments funded | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile |", "|---|---|---|---|---|---|---|"]
+    for name, rows in hd["rows"].items():
+        L += [f"| {name} | {m} | {s['funded']:.2%} | {money(s['q5'])} | {money(s['q10'])} | {money(s['q50'])} | {money(s['q90'])} |" for m, s in rows.items()]
+    L += ["", "Harder case: the holdings' own swings grow with the market's volatility in that year (ASSUMPTION):", "",
+          "| Stock sleeve | Method | All payments funded | At least (95%) | At least (90%) | Median |", "|---|---|---|---|---|---|"]
+    for name, rows in hd["own_swings_with_market"].items():
+        if name != "S&P 500 index":
+            L += [f"| {name} | {m} | {s['funded']:.2%} | {money(s['q5'])} | {money(s['q10'])} | {money(s['q50'])} |" for m, s in rows.items()]
+    L += ["", f"Harder case: beta and own volatility measured over {hd['months15']} months ({dr['first']} to {dr['last']}) instead of 60: "
+          f"today's holdings beta {hd['beta_A15']:.2f}, own volatility {hd['sigma_A15']:.1%}; with the five names {hd['beta_B515']:.2f} and "
+          f"{hd['sigma_B515']:.1%} (today's weights applied backwards, ASSUMPTION; the earlier years include the holdings' wilder past):", "",
+          "| Stock sleeve | Method | All payments funded | At least (95%) | At least (90%) | Median |", "|---|---|---|---|---|---|"]
+    for name, rows in hd["measured_15_years"].items():
+        L += [f"| {name} | {m} | {s['funded']:.2%} | {money(s['q5'])} | {money(s['q10'])} | {money(s['q50'])} |" for m, s in rows.items()]
+    L += ["", f"### Fitting the model to the portfolio's own history directly (diagnostic; {dr['first']} to {dr['last']})", "",
+          "The same GJR-GARCH fitted to the monthly returns of today's risky mix itself and to the S&P 500 over the same months:", "",
+          "| Series | Months | Volatility a year | Worst month | Weight on a fall (gamma) | Persistence | Tail (degrees of freedom) | Fit at the edge of its range |",
+          "|---|---|---|---|---|---|---|---|"]
+    for name, d in dr["series"].items():
+        g = d["fit"]
+        L.append(f"| {name} | {d['months']} | {d['vol']:.1%} | {d['worst_month']:.1%} | {g['gamma']:.2f} | {g['persistence']:.2f} | {g['nu']:.1f} | "
+                 f"{'yes' if d['at_edge'] else 'no'} |")
+    L += ["", "Reading: over the same months our mix was more volatile than the index and had fatter tails. But 189 months with no 2008 "
+          "are too few to pin the model down: the fit for our mix stops at the edge of its allowed range, and a simulation from it is not "
+          "stable. So the portfolio results above use the long-history market models with our holdings' measured beta and own swings, and "
+          "this direct fit is not simulated."]
+    L += ["", "## Reading", "",
           "- The bootstrap's 100.00% (1940-2025) means no year in that history, shifted to our base case, is bad enough to break the floor. "
           "The two models can produce worse years than any in the sample, so their funded share is the fairer statement of the tail risk.",
           "- The leftover percentiles test whether the co-sponsor range depends on the simulation method.",
@@ -263,7 +415,7 @@ def main():
           "volatility pattern; yearly rebalancing; one index."]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "M07_vol_models_summary.md").write_text("\n".join(L) + "\n")
-    (OUT / "M07_vol_models.json").write_text(json.dumps({str(k): v for k, v in runs.items()}, indent=1))
+    (OUT / "M07_vol_models.json").write_text(json.dumps({**{str(k): v for k, v in runs.items()}, "holdings": hd, "direct": dr}, indent=1))
     print("\n".join(L))
 
 

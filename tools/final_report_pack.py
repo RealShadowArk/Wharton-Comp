@@ -697,6 +697,26 @@ def main():
         L += table(["Method", "All payments funded", "2033 leftover: at least (95%)", "Median", "90th percentile", "Paths with a year below -47.4%"],
                    [(n, pct(s["funded"], 2), money(s["q5"]), money(s["q50"]), money(s["q90"]), pct(s["path_breach"], 2)) for n, s in vm[start]["results"].items()])
         L += [""]
+    hd = vm["holdings"]
+    short = {"Block bootstrap (M07, every path)": "Bootstrap", "GJR-GARCH(1,1), Student-t": "GARCH", "Two regimes (calm / turbulent)": "Two regimes"}
+    L += ["**With our actual portfolio (Pat, 4 Dec; 1940-2025).** The market follows each method; our holdings follow the market as in "
+          f"3.9 (beta {hd['beta_A']:.2f} and own volatility {pct(hd['sigma_A'])} for today's holdings; {hd['beta_B5']:.2f} and {pct(hd['sigma_B5'])} "
+          "once the five 2028 names take a third of the stock sleeve; no alpha; Table 1's mix in 2027, then the floor rule). The bootstrap "
+          "rows are the report's Table 2.", ""]
+    L += table(["Stock sleeve", "Method", "All payments funded", "2033 leftover: at least (95%)", "Median", "90th percentile"],
+               [(name, short[m], pct(s["funded"], 2), money(s["q5"]), money(s["q50"]), money(s["q90"])) for name, rows in hd["rows"].items() for m, s in rows.items()])
+    cell = lambda s: f"{pct(s['funded'], 2)}, at least {money(s['q5'])}"
+    L += ["", "Harder cases for our holdings (payments funded, and the 95% minimum):", ""]
+    L += table(["Stock sleeve", "Case", "Bootstrap", "GARCH", "Two regimes"],
+               [(name, "Own swings grow with market volatility in that year (ASSUMPTION)", "-", *(cell(s) for s in rows.values()))
+                for name, rows in hd["own_swings_with_market"].items() if name != "S&P 500 index"]
+               + [(name, f"Beta and own swings measured over {hd['months15']} months (Feb 2011-Oct 2026) instead of 60", *(cell(s) for s in rows.values()))
+                  for name, rows in hd["measured_15_years"].items()])
+    L += ["", f"Over the 15 years our holdings' own swings were {pct(hd['sigma_A15'])} a year (beta {hd['beta_A15']:.2f}) against {pct(hd['sigma_A'])} "
+          f"over the last 60 months; with the five names {pct(hd['sigma_B515'])} (beta {hd['beta_B515']:.2f}). That window applies today's weights "
+          "backwards (ASSUMPTION) and includes the holdings' wilder past, so it is a harder case, not a better estimate. A GARCH model fitted "
+          "directly to our mix's own 189 months was also tried: the fit stops at the edge of its allowed range (too few months, no 2008), "
+          "so it is not simulated (`outputs/m07/M07_vol_models_summary.md`).", ""]
     g, h = vm["1940"]["gjr"], vm["1940"]["hmm"]
     L += [f"Fitted on 1940-2025: a volatility shock halves in about {g['half_life']:.0f} months and falls raise volatility more than rises "
           f"(GARCH); {pct(h['share_turbulent'], 0)} of months are 'turbulent' (volatility {pct(h['sd'][1] * 12 ** 0.5)} a year against "
@@ -704,8 +724,10 @@ def main():
           "Reading: (1) the fair statement of the payment risk is 'about 99.5% to 100%, depending on the method', not a flat 100%; the "
           "unfunded paths are the ones with a single year below -47.4%. (2) The co-sponsor range does not depend on the method: the medians "
           "are within about $7,000 of each other and the models' 95% minimums are above the bootstrap's, so the bootstrap range is the "
-          "cautious one. Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: "
-          "`outputs/m07/M07_vol_models_summary.md`.", "",
+          "cautious one. (3) With our actual holdings the three methods agree: about 98.7% to 99.2% funded with today's holdings and about "
+          "99.8% once the five 2028 names are in. (4) What moves the result more than the method is how the holdings' own swings are "
+          "measured: on the 15-year measurement today's holdings fund about 97.0% to 98.1% and with the five names about 99.0% to 99.3%. "
+          "Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: `outputs/m07/M07_vol_models_summary.md`.", "",
           "## 3.5 Numbers the co-sponsor language needs (the team writes the language)", ""]
     g0 = st[(1940, "share_1.00")]["q"]
     L += table(["Item", "Where it is"], [
@@ -835,7 +857,8 @@ def main():
                all_treasury_left=300000 * (1 + RATE) ** 6 + 150000 * (1 + RATE) ** 5 - reserve,
                mean_left=exact(1940)["mean"], n_paths=exact(1940)["n"], n_paths_1928=exact(1928)["n"], p50k=p50k, bal50k=bal50k,
                bal50k_share=bal50k_share, bonds_share=bonds,
-               volmodels={k: dict(results=v["results"], gjr=v["gjr"], hmm=v["hmm"]) for k, v in vm.items()},
+               volmodels={k: dict(results=v["results"], gjr=v["gjr"], hmm=v["hmm"]) for k, v in vm.items() if k in ("1940", "1928")},
+               volholdings=vm["holdings"],
                cover=dict(bonds_p50=hc["bonds_p50"], buy_p50=hc["buy_p50"],
                           yields={f"{y:.4f}": dict(factor=v["factor"], extra_p50=v["extra_p50"], short=v["short"],
                                                    cover={f"{h:.2f}": c for h, c in v["cover"].items()}) for y, v in hc["yields"].items()}),

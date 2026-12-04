@@ -55,3 +55,21 @@ def test_garch_fit_is_stationary_on_the_data():
     assert 0 < g["persistence"] < 1 and g["nu"] > 2.5 and g["omega"] > 0
     assert vol.BREACH == pytest.approx(-0.4738)
     assert math.isfinite(g["loglik"])
+
+
+def test_plan_holdings_matches_m07_holdings_path_by_path():
+    from m07 import holdings as mh
+    rng = np.random.default_rng(5)
+    R, z = rng.normal(0.07, 0.20, size=(6, 200)), rng.standard_normal((6, 200))
+    a, b, risky = (0.98, 0.075), (0.79, 0.080), 0.662
+    w = vol.plan_holdings(R, z, a, b, risky)
+    for i in range(R.shape[1]):
+        assert w[i] == pytest.approx(mh.run(list(R[:, i]), list(z[:, i]), a, b, risky)[0])
+    index = vol.plan_holdings(R, z, (1.0, 0.0), (1.0, 0.0), None)          # beta 1, no own swings, rule from 2027 = the index plan
+    assert np.allclose(index, vol.plan(R)[0])
+
+
+def test_vol_scale_keeps_the_average_own_variance():
+    x = np.random.default_rng(6).normal(0, 0.05, size=(72, 5000))
+    sc = vol.vol_scale(x)
+    assert sc.shape == (6, 5000) and (sc ** 2).mean() == pytest.approx(1.0)

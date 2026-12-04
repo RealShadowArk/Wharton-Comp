@@ -328,7 +328,7 @@ Why: the bootstrap can only replay years that happened; no year of 1940-2025, sh
 | Method | All payments funded | 2033 leftover: at least (95%) | Median | 90th percentile | Paths with a year below -47.4% |
 |---|---|---|---|---|---|
 | Block bootstrap (M07, every path) | 100.00% | $27,571 | $200,284 | $409,380 | 0.00% |
-| GJR-GARCH(1,1), Student-t | 99.46% | $40,617 | $193,308 | $457,230 | 0.66% |
+| GJR-GARCH(1,1), Student-t | 99.46% | $40,609 | $193,307 | $457,253 | 0.66% |
 | Two regimes (calm / turbulent) | 99.49% | $31,384 | $196,881 | $478,491 | 0.61% |
 
 **1928-2025 (with the Great Depression, sensitivity):**
@@ -336,12 +336,37 @@ Why: the bootstrap can only replay years that happened; no year of 1940-2025, sh
 | Method | All payments funded | 2033 leftover: at least (95%) | Median | 90th percentile | Paths with a year below -47.4% |
 |---|---|---|---|---|---|
 | Block bootstrap (M07, every path) | 95.02% | $2,397 | $198,629 | $452,569 | 4.98% |
-| GJR-GARCH(1,1), Student-t | 98.68% | $30,992 | $194,025 | $451,526 | 1.60% |
-| Two regimes (calm / turbulent) | 94.81% | $0 | $204,148 | $510,641 | 6.33% |
+| GJR-GARCH(1,1), Student-t | 98.31% | $23,764 | $188,103 | $466,108 | 2.06% |
+| Two regimes (calm / turbulent) | 94.81% | $0 | $204,147 | $510,644 | 6.33% |
+
+**With our actual portfolio (Pat, 4 Dec; 1940-2025).** The market follows each method; our holdings follow the market as in 3.9 (beta 0.98 and own volatility 7.5% for today's holdings; 0.79 and 8.0% once the five 2028 names take a third of the stock sleeve; no alpha; Table 1's mix in 2027, then the floor rule). The bootstrap rows are the report's Table 2.
+
+| Stock sleeve | Method | All payments funded | 2033 leftover: at least (95%) | Median | 90th percentile |
+|---|---|---|---|---|---|
+| S&P 500 index | Bootstrap | 100.00% | $26,712 | $197,105 | $427,346 |
+| S&P 500 index | GARCH | 99.46% | $38,451 | $192,672 | $478,432 |
+| S&P 500 index | Two regimes | 99.50% | $29,745 | $196,006 | $502,141 |
+| Our holdings today | Bootstrap | 98.72% | $22,364 | $186,360 | $455,283 |
+| Our holdings today | GARCH | 99.16% | $29,169 | $183,789 | $497,902 |
+| Our holdings today | Two regimes | 98.94% | $22,302 | $186,448 | $518,063 |
+| Plus the 5 names for 2028 | Bootstrap | 99.78% | $40,524 | $186,868 | $412,590 |
+| Plus the 5 names for 2028 | GARCH | 99.77% | $43,184 | $184,917 | $442,237 |
+| Plus the 5 names for 2028 | Two regimes | 99.81% | $37,637 | $186,859 | $456,610 |
+
+Harder cases for our holdings (payments funded, and the 95% minimum):
+
+| Stock sleeve | Case | Bootstrap | GARCH | Two regimes |
+|---|---|---|---|---|
+| Our holdings today | Own swings grow with market volatility in that year (ASSUMPTION) | - | 98.65%, at least $26,135 | 98.01%, at least $16,610 |
+| Plus the 5 names for 2028 | Own swings grow with market volatility in that year (ASSUMPTION) | - | 99.33%, at least $39,584 | 99.14%, at least $30,606 |
+| Our holdings today | Beta and own swings measured over 189 months (Feb 2011-Oct 2026) instead of 60 | 97.03%, at least $9,161 | 98.07%, at least $14,801 | 97.53%, at least $10,290 |
+| Plus the 5 names for 2028 | Beta and own swings measured over 189 months (Feb 2011-Oct 2026) instead of 60 | 98.97%, at least $24,665 | 99.29%, at least $28,768 | 99.13%, at least $23,596 |
+
+Over the 15 years our holdings' own swings were 11.9% a year (beta 0.99) against 7.5% over the last 60 months; with the five names 9.6% (beta 0.89). That window applies today's weights backwards (ASSUMPTION) and includes the holdings' wilder past, so it is a harder case, not a better estimate. A GARCH model fitted directly to our mix's own 189 months was also tried: the fit stops at the edge of its allowed range (too few months, no 2008), so it is not simulated (`outputs/m07/M07_vol_models_summary.md`).
 
 Fitted on 1940-2025: a volatility shock halves in about 3 months and falls raise volatility more than rises (GARCH); 18% of months are 'turbulent' (volatility 22.8% a year against 11.6% in calm months) and a turbulent spell lasts about 5 months (regimes).
 
-Reading: (1) the fair statement of the payment risk is 'about 99.5% to 100%, depending on the method', not a flat 100%; the unfunded paths are the ones with a single year below -47.4%. (2) The co-sponsor range does not depend on the method: the medians are within about $7,000 of each other and the models' 95% minimums are above the bootstrap's, so the bootstrap range is the cautious one. Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: `outputs/m07/M07_vol_models_summary.md`.
+Reading: (1) the fair statement of the payment risk is 'about 99.5% to 100%, depending on the method', not a flat 100%; the unfunded paths are the ones with a single year below -47.4%. (2) The co-sponsor range does not depend on the method: the medians are within about $7,000 of each other and the models' 95% minimums are above the bootstrap's, so the bootstrap range is the cautious one. (3) With our actual holdings the three methods agree: about 98.7% to 99.2% funded with today's holdings and about 99.8% once the five 2028 names are in. (4) What moves the result more than the method is how the holdings' own swings are measured: on the 15-year measurement today's holdings fund about 97.0% to 98.1% and with the five names about 99.0% to 99.3%. Limits: fitted parameters are estimates; yearly rebalancing; one index. Full output: `outputs/m07/M07_vol_models_summary.md`.
 
 ## 3.5 Numbers the co-sponsor language needs (the team writes the language)
 

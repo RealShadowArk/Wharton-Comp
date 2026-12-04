@@ -11,7 +11,7 @@ Data: 1,032 monthly returns of the S&P 500 price index; volatility 14.8% a year.
 | Model | All payments funded | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile | Mean |
 |---|---|---|---|---|---|---|
 | Block bootstrap (M07, every path) | 100.00% | $27,571 | $47,098 | $200,284 | $409,380 | $221,767 |
-| GJR-GARCH(1,1), Student-t | 99.46% (+/- 0.03%) | $40,617 | $63,018 | $193,308 | $457,230 | $233,289 |
+| GJR-GARCH(1,1), Student-t | 99.46% (+/- 0.03%) | $40,609 | $63,006 | $193,307 | $457,253 | $233,291 |
 | Two regimes (calm / turbulent) | 99.49% (+/- 0.03%) | $31,384 | $53,490 | $196,881 | $478,491 | $237,839 |
 
 The yearly stock returns behind that table:
@@ -26,7 +26,7 @@ As fitted (the models' own, lower volatility; not like for like):
 
 | Model | Volatility of a year | All payments funded | At least (95%) | At least (90%) | Median | 90th percentile |
 |---|---|---|---|---|---|---|
-| GJR-GARCH(1,1), Student-t | 14.3% | 99.78% | $58,914 | $82,380 | $204,857 | $423,044 |
+| GJR-GARCH(1,1), Student-t | 14.3% | 99.78% | $58,914 | $82,381 | $204,859 | $423,048 |
 | Two regimes (calm / turbulent) | 16.8% | 99.49% | $31,394 | $53,499 | $196,887 | $478,472 |
 
 Fitted GJR-GARCH (monthly): alpha 0.000, extra weight after a fall (gamma) 0.213, beta 0.686; persistence 0.793 (a volatility shock halves in 3 months); Student-t with 11.9 degrees of freedom; long-run volatility 13.7% a year.
@@ -41,26 +41,73 @@ Data: 1,176 monthly returns of the S&P 500 price index; volatility 18.5% a year.
 | Model | All payments funded | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile | Mean |
 |---|---|---|---|---|---|---|
 | Block bootstrap (M07, every path) | 95.02% | $2,397 | $27,788 | $198,629 | $452,569 | $226,106 |
-| GJR-GARCH(1,1), Student-t | 98.68% (+/- 0.05%) | $30,992 | $57,354 | $194,025 | $451,526 | $231,884 |
-| Two regimes (calm / turbulent) | 94.81% (+/- 0.10%) | $0 | $20,092 | $204,148 | $510,641 | $243,886 |
+| GJR-GARCH(1,1), Student-t | 98.31% (+/- 0.06%) | $23,764 | $49,052 | $188,103 | $466,108 | $231,540 |
+| Two regimes (calm / turbulent) | 94.81% (+/- 0.10%) | $0 | $20,089 | $204,147 | $510,644 | $243,886 |
 
 The yearly stock returns behind that table:
 
 | Model | Volatility of a year | A 1-in-100 year | A 1-in-1,000 year | Years worse than 2008 (-36.6%) | Years past the breach point (-47.4%) | Paths with such a year |
 |---|---|---|---|---|---|---|
 | Block bootstrap (M07, every path) | 19.3% | -48.8% (its worst year) | - | 3.06% | 1.020% | 4.98% |
-| GJR-GARCH(1,1), Student-t | 19.3% | -35.6% | -57.6% | 0.90% | 0.288% | 1.60% |
+| GJR-GARCH(1,1), Student-t | 19.3% | -37.9% | -60.1% | 1.14% | 0.371% | 2.06% |
 | Two regimes (calm / turbulent) | 19.3% | -48.5% | -64.2% | 2.75% | 1.121% | 6.33% |
 
 As fitted (the models' own, lower volatility; not like for like):
 
 | Model | Volatility of a year | All payments funded | At least (95%) | At least (90%) | Median | 90th percentile |
 |---|---|---|---|---|---|---|
-| GJR-GARCH(1,1), Student-t | 16.9% | 99.12% | $42,579 | $70,089 | $202,118 | $430,926 |
+| GJR-GARCH(1,1), Student-t | 16.3% | 99.13% | $42,629 | $70,184 | $202,245 | $431,114 |
 | Two regimes (calm / turbulent) | 20.1% | 93.99% | $0 | $15,287 | $200,487 | $522,577 |
 
 Fitted GJR-GARCH (monthly): alpha 0.042, extra weight after a fall (gamma) 0.150, beta 0.818; persistence 0.935 (a volatility shock halves in 10 months); Student-t with 6.9 degrees of freedom; long-run volatility 15.6% a year.
 Fitted regimes (monthly): calm months average +0.91% with volatility 13.0% a year and last 64 months on average; turbulent months average -2.30% with volatility 38.1% and last 9 months; 13% of months are turbulent in the long run.
+
+## With our actual portfolio (1940-2025)
+
+The market follows each model; our holdings follow the market as in the report's Table 2: beta 0.98 and own volatility 7.5% for today's holdings, 0.79 and 8.0% once the five 2028 names take a third of the stock sleeve; no alpha. The 2027 money is held in Table 1's mix (66.2% in stocks and funds), then the floor rule.
+
+| Stock sleeve | Method | All payments funded | 2033 leftover: at least (95%) | At least (90%) | Median | 90th percentile |
+|---|---|---|---|---|---|---|
+| S&P 500 index | Block bootstrap (M07, every path) | 100.00% | $26,712 | $45,329 | $197,105 | $427,346 |
+| S&P 500 index | GJR-GARCH(1,1), Student-t | 99.46% | $38,451 | $60,238 | $192,672 | $478,432 |
+| S&P 500 index | Two regimes (calm / turbulent) | 99.50% | $29,745 | $50,939 | $196,006 | $502,141 |
+| Our holdings today | Block bootstrap (M07, every path) | 98.72% | $22,364 | $41,727 | $186,360 | $455,283 |
+| Our holdings today | GJR-GARCH(1,1), Student-t | 99.16% | $29,169 | $49,337 | $183,789 | $497,902 |
+| Our holdings today | Two regimes (calm / turbulent) | 98.94% | $22,302 | $42,315 | $186,448 | $518,063 |
+| Plus the 5 names for 2028 | Block bootstrap (M07, every path) | 99.78% | $40,524 | $60,555 | $186,868 | $412,590 |
+| Plus the 5 names for 2028 | GJR-GARCH(1,1), Student-t | 99.77% | $43,184 | $63,203 | $184,917 | $442,237 |
+| Plus the 5 names for 2028 | Two regimes (calm / turbulent) | 99.81% | $37,637 | $57,952 | $186,859 | $456,610 |
+
+Harder case: the holdings' own swings grow with the market's volatility in that year (ASSUMPTION):
+
+| Stock sleeve | Method | All payments funded | At least (95%) | At least (90%) | Median |
+|---|---|---|---|---|---|
+| Our holdings today | GJR-GARCH(1,1), Student-t | 98.65% | $26,135 | $47,865 | $185,816 |
+| Our holdings today | Two regimes (calm / turbulent) | 98.01% | $16,610 | $38,357 | $189,904 |
+| Plus the 5 names for 2028 | GJR-GARCH(1,1), Student-t | 99.33% | $39,584 | $61,488 | $187,387 |
+| Plus the 5 names for 2028 | Two regimes (calm / turbulent) | 99.14% | $30,606 | $53,259 | $190,533 |
+
+Harder case: beta and own volatility measured over 189 months (2011-02 to 2026-10) instead of 60: today's holdings beta 0.99, own volatility 11.9%; with the five names 0.89 and 9.6% (today's weights applied backwards, ASSUMPTION; the earlier years include the holdings' wilder past):
+
+| Stock sleeve | Method | All payments funded | At least (95%) | At least (90%) | Median |
+|---|---|---|---|---|---|
+| Our holdings today | Block bootstrap (M07, every path) | 97.03% | $9,161 | $27,591 | $171,477 |
+| Our holdings today | GJR-GARCH(1,1), Student-t | 98.07% | $14,801 | $32,663 | $169,994 |
+| Our holdings today | Two regimes (calm / turbulent) | 97.53% | $10,290 | $27,651 | $172,144 |
+| Plus the 5 names for 2028 | Block bootstrap (M07, every path) | 98.97% | $24,665 | $44,163 | $180,401 |
+| Plus the 5 names for 2028 | GJR-GARCH(1,1), Student-t | 99.29% | $28,768 | $48,067 | $178,675 |
+| Plus the 5 names for 2028 | Two regimes (calm / turbulent) | 99.13% | $23,596 | $42,757 | $180,587 |
+
+### Fitting the model to the portfolio's own history directly (diagnostic; 2011-02 to 2026-10)
+
+The same GJR-GARCH fitted to the monthly returns of today's risky mix itself and to the S&P 500 over the same months:
+
+| Series | Months | Volatility a year | Worst month | Weight on a fall (gamma) | Persistence | Tail (degrees of freedom) | Fit at the edge of its range |
+|---|---|---|---|---|---|---|---|
+| Our risky mix (today's weights) | 189 | 17.4% | -13.8% | 0.80 | 0.74 | 5.5 | yes |
+| S&P 500 (SPY), same months | 189 | 14.0% | -12.5% | 0.64 | 0.72 | 19.2 | no |
+
+Reading: over the same months our mix was more volatile than the index and had fatter tails. But 189 months with no 2008 are too few to pin the model down: the fit for our mix stops at the edge of its allowed range, and a simulation from it is not stable. So the portfolio results above use the long-history market models with our holdings' measured beta and own swings, and this direct fit is not simulated.
 
 ## Reading
 
